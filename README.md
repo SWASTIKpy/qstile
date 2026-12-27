@@ -1,0 +1,120 @@
+# QSTile
+
+*Note: The app name may evolve in future releases as its scope expands beyond Quick Settings tiles.*
+
+An ultra-lightweight, no-nonsense Quick Settings utility built natively for **ColorOS / OxygenOS / Realme UI** (tested on OnePlus 13R running ColorOS 17). Free forever, zero paywalls, 100% open source, and built without the hacks that break banking apps or drain your battery.
+
+[![Offline Only](https://img.shields.io/badge/network-offline%20only-1B77FF?style=flat-square)](#at-a-glance-guarantees)
+[![No Root / No ADB](https://img.shields.io/badge/root%20%2F%20adb-not%20required-1B77FF?style=flat-square)](#at-a-glance-guarantees)
+[![No Accessibility](https://img.shields.io/badge/accessibility%20API-not%20used-1B77FF?style=flat-square)](#at-a-glance-guarantees)
+[![APK Size](https://img.shields.io/badge/APK%20size-~903%20KB-1C1C1E?style=flat-square)](#under-the-hood)
+
+---
+
+## At-a-Glance Guarantees
+
+- **No Root & No ADB:** Install the APK and toggle permissions directly inside the app UI.
+- **No Accessibility Service (UPI Safe for now):** Never touches Accessibility APIs, so Indian UPI and banking apps (GPay, PhonePe, Paytm, BHIM, etc.) won't throw security warnings or block transactions.
+- **Zero Data Mining & Offline-Only:** Does not even request the `INTERNET` permission — zero tracking, zero telemetry, zero ads.
+- **Always Free & Open Source:** No paywalled tiles, no "Pro" upsells — the best utilities stay free forever.
+- **Ultra-Lightweight Footprint:** ~0% idle battery drain (pure event-driven `TileService` architecture) and ~28–35 MB cached RAM footprint (~5 MB active physical RAM once Android compresses idle pages).
+
+---
+
+## Included Quick Settings Tiles
+
+| Tile | Tap Action | Long-Press Shortcut | Haptics (`USAGE_TOUCH`) |
+| :--- | :--- | :--- | :--- |
+| **Alert Slider** | Built specifically for OnePlus devices **with** a physical Alert Slider (where ColorOS omits the software Ringer tile). Cycles **Ring → Vibrate → Silent** in-place without collapsing the Quick Settings shade, synced with physical Alert Slider moves | Sound settings | Double-snap (Ring), heavy click (Vibrate), crisp tick (Silent) |
+| **Sound EQ** | Opens ColorOS's native Sound Effects / Dolby Atmos / OReality panel directly via `oplus.permission.settings.LAUNCH_FOR_EXPORT` with clean permission-checked fallbacks (never touches broken `MusicFX`) | Sound settings | Crisp single click |
+| **Caffeine** | Simple On/Off toggle to keep the screen awake cleanly; auto-resets when locked via the physical power button (`ACTION_SCREEN_OFF`) | Display settings | Double-pulse (On), crisp tick (Off) |
+| **Extra Dim** | Opens ColorOS's hidden AOSP Extra Dim (`Reduce Bright Colors`) screen directly (fallback: Accessibility settings) | Display settings | Crisp single click |
+
+*(Because all haptics use `VibrationAttributes.USAGE_TOUCH` on Android 13+, tactile feedback still fires cleanly even in Silent / DND mode.)*
+
+The companion setup app uses a restrained **ColorOS 17 OLED Dark Settings UI** (`#000000` background, flat `#1C1C1E` `20.dp` grouped cards, `0.5.dp` inset dividers, and `#1B77FF` toggle switches) with light-mode support.
+
+---
+
+## Download & Setup Guide
+
+Grab the latest pre-built APK from the **[Releases](../../releases)** tab — no local build required.
+
+1. **Install the APK** on your ColorOS / OxygenOS / Realme UI device (`minSdk 26`, Android 8.0+).
+2. **Android 13–17 sideload note:** If **In-place shade sync** appears greyed out as a *"Restricted setting"*, open **App Info → `⋮` (top right) → Allow restricted settings** once, then come back and enable it.
+3. **Enable the 3 permissions** directly inside the app:
+   - **Do Not Disturb access** — required to switch into and out of Silent mode.
+   - **In-place shade sync** — enables ColorOS to switch ringer modes inside Quick Settings without collapsing the shade.
+   - **Background activity** — stops ColorOS from freezing active tiles / Caffeine.
+4. **Lock in Recents *(recommended on ColorOS / OxygenOS / Realme UI)*:** Open **Recents**, tap **`⋮`** on the app card, and select **Lock** so ColorOS Athena doesn't force-stop tile bindings when you tap **Clear All**.
+5. Tap **Add** next to each tile in the app to drop them straight into Quick Settings (via `StatusBarManager.requestAddTileService()` on Android 13+).
+
+---
+
+## Under the Hood
+
+- **Zero background schedulers:** No `WorkManager`, no `AlarmManager` wakeups, no polling loops, and no `CountDownTimer` timers.
+- **Event-driven tiles:**
+  - `AlertSliderTileService` registers `RINGER_MODE_CHANGED_ACTION` strictly between `onStartListening()` and `onStopListening()`.
+  - Uses a deterministic 3-step `RingerStateManager` (`0 → 1 → 2 → 0`) plus a detached `65ms` `applicationContext` retry when exiting Silent into Ring so fast shade dismissals never get stuck.
+- **Dormant Notification Listener:** `RingerPrivilegeListenerService` keeps `onNotificationPosted()` and `onNotificationRemoved()` completely empty — it exists solely for in-place ColorOS ringer control with effectively zero CPU/battery overhead.
+- **On-demand Caffeine WakeLock:** `CaffeineWakeService` (`foregroundServiceType="specialUse"`, `START_NOT_STICKY`) only runs while Caffeine is On, holds a single non-reference-counted `SCREEN_BRIGHT_WAKE_LOCK | ON_AFTER_RELEASE`, auto-resets on `ACTION_SCREEN_OFF`, and always resets to **Off** after a reboot.
+- **Tiny release binary:** Pure AndroidX + Kotlin Coroutines + Jetpack Compose (no Hilt, Retrofit, Room, Lottie, or `material-icons-extended`), compiled with R8 full mode, resource shrinking, `buildConfig = false`, and Compose source/trace stripping (**~903 KB** single `classes.dex`).
+- **Safe ColorOS intent resolution:** `TileIntents` verifies both intent resolution **and** required target permissions before launching, cleanly skipping `com.android.musicfx` and signature-locked ColorOS activities.
+
+---
+
+## Roadmap
+
+- [x] Make Ringer tile responsive and work seamlessly with the physical Alert Slider
+- [x] Add Sound EQ mode tile (native ColorOS Sound Effects / Dolby panel)
+- [x] Add Caffeine tile (rock-solid On/Off screen-awake toggle with haptics)
+- [x] Add tile to open the hidden Extra Dim section
+- [x] Fine tuned the haptics for devices which has o haptics
+- [ ] **Upcoming:** Import Nothing OS-style widgets adapted into ColorOS's design philosophy *(intentionally skipping AI widget builders — no point reinventing tools that dedicated AI coding agents or future ColorOS updates will handle better)*
+
+---
+
+## Community & Feature Requests
+
+Want a new tile, widget, or ColorOS tweak? Found an OEM quirk on a different device/version?
+
+- Open a **GitHub Issue** in this repository.
+- Or join the community chat: [Join the Telegram Group](YOUR_TELEGRAM_LINK)
+
+---
+
+## Building Locally (From Source)
+
+### Requirements
+- **JDK:** 17
+- **Android SDK:** `compileSdk = 36` (`targetSdk = 36`, `minSdk = 26`)
+- **Gradle / AGP / Kotlin:** Gradle `8.13` · AGP `8.11.0` · Kotlin `2.2.0` · Compose BOM `2025.06.01`
+
+### Project Structure
+
+```text
+app/src/main/
+├── AndroidManifest.xml
+├── java/com/qstile/coloros/
+│   ├── core/          # AlertSliderHaptics, TileHaptics, RingerController, RingerStateManager, TileIntents, PermissionsHelper
+│   ├── tiles/         # AlertSliderTileService, ExtraDimTileService, CaffeineTileService, SoundEqTileService
+│   ├── service/       # CaffeineWakeService, RingerPrivilegeListenerService
+│   ├── router/        # TileLongPressActivity (QS_TILE_PREFERENCES zero-UI router)
+│   └── ui/            # MainActivity, ColorOsSettingsTheme, SettingsComponents
+└── res/
+    ├── drawable/      # 24dp monochrome VectorDrawables + UI/launcher icons
+    └── values/        # strings.xml, colors.xml, themes.xml (light & night)
+```
+
+### Build
+
+Open the folder in **Android Studio** (Meerkat or newer with JDK 17 and Android SDK 36) to sync and generate the Gradle wrapper automatically, or build from the CLI:
+
+```bash
+./gradlew assembleRelease
+# Install directly to a connected device:
+adb install -r app/build/outputs/apk/release/app-release-unsigned.apk
+```
+
+*(Note: Release builds are unsigned by default in Gradle. Sign with `apksigner` or your own `signingConfigs` block before installing — or use `./gradlew installDebug` for quick local testing.)*

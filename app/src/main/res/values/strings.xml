@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">QSTile</string>
+
+    <!-- Tile Labels -->
+    <string name="tile_alert_slider_label">Alert Slider</string>
+    <string name="tile_ring_label">Ring</string>
+    <string name="tile_vibrate_label">Vibrate</string>
+    <string name="tile_silent_label">Silent</string>
+    <string name="tile_ring_subtitle">Sound on</string>
+    <string name="tile_vibrate_subtitle">Vibrate only</string>
+    <string name="tile_silent_subtitle">Muted</string>
+    <string name="tile_dnd_required_subtitle">Grant DND access</string>
+    <string name="tile_listener_required_subtitle">Grant shade access</string>
+
+    <string name="tile_extra_dim_label">Extra Dim</string>
+    <string name="tile_extra_dim_subtitle">Screen dimmer</string>
+
+    <string name="tile_caffeine_label">Caffeine</string>
+    <string name="caffeine_on">On</string>
+    <string name="caffeine_off">Off</string>
+
+    <string name="tile_sound_eq_label">Sound EQ</string>
+    <string name="tile_sound_eq_subtitle">Dolby / Audio</string>
+
+    <!-- Caffeine Notification -->
+    <string name="caffeine_channel_name">Caffeine Active</string>
+    <string name="caffeine_channel_desc">Shown only while Caffeine is keeping the screen awake</string>
+    <string name="caffeine_notif_title">Caffeine active</string>
+    <string name="caffeine_notif_text">Screen will stay awake — tap to turn off</string>
+    <string name="caffeine_notif_action_off">Turn Off</string>
+
+    <!-- Status feedback toasts -->
+    <string name="toast_tile_added">Tile added to Quick Settings</string>
+    <string name="toast_tile_already_added">Tile is already in Quick Settings</string>
+    <string name="toast_tile_add_unavailable">Open Quick Settings edit drawer to add this tile</string>
+    <string name="toast_no_settings_target">Unable to open system settings screen</string>
+
+    <!-- Companion Settings UI -->
+    <string name="ui_header_title">Quick Settings Tiles</string>
+    <string name="ui_perm_dnd_title">Do Not Disturb access</string>
+    <string name="ui_perm_dnd_desc">Required to switch into and out of Silent mode</string>
+    <string name="ui_perm_listener_title">In-place shade sync</string>
+    <string name="ui_perm_listener_desc">Keeps Quick Settings open when switching ringer modes</string>
+    <string name="ui_perm_battery_title">Background activity</string>
+    <string name="ui_perm_battery_desc">Prevents ColorOS from freezing active tiles</string>
+    <string name="ui_tile_alert_desc">Tap to cycle Ring, Vibrate, Silent · Hold for Sound</string>
+    <string name="ui_tile_extra_dim_desc">Tap for screen dimmer · Hold for Display</string>
+    <string name="ui_tile_caffeine_desc">Tap to keep screen awake On / Off · Hold for Display</string>
+    <string name="ui_tile_sound_eq_desc">Tap for Sound Effects / Dolby · Hold for Sound</string>
+    <string name="ui_action_add">Add</string>
+    <string name="ui_recents_tip_title">Recents lock tip</string>
+    <string name="ui_recents_tip_desc">Lock this app in Recents once (Swipe up → ⋮ → Lock) so Clear All skips it</string>
+</resources>

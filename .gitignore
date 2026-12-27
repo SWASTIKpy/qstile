@@ -1,0 +1,56 @@
+# Keystores, signing credentials, and secrets (NEVER commit these)
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.crt
+keystore.properties
+signing.properties
+secrets.properties
+local.properties
+.env
+.env.*
+google-services.json
+
+# Built binaries, signatures, and checksums
+*.apk
+*.aab
+*.ap_
+*.dex
+*.idsig
+*.sha256
+output-metadata.json
+captures/
+mapping.txt
+seeds.txt
+usage.txt
+
+# Gradle, Kotlin, and Android build outputs
+.gradle/
+.kotlin/
+build/
+**/build/
+.cxx/
+.externalNativeBuild/
+lint-results*.html
+lint-results*.xml
+
+# Android Studio / IntelliJ IDE files
+.idea/
+*.iml
+*.iws
+*.ipr
+.navigation/
+
+# macOS / OS / Editor files
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+*~
+*.swp
+*.swo
+*.log
+*.hprof

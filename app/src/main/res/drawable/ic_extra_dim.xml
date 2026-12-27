@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Dimming crescent moon -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M20.2,14.6A8.2,8.2 0,0 1,9.4 3.8A8.5,8.5 0,1 0,20.2 14.6Z"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Subtle brightness-down spark -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M15.5,6.5H19.5"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

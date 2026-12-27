@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Required to cycle Ringer mode including Silent (DND policy) -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
+    <!-- Required for CaffeineWakeService screen-bright wake lock -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Required for authentic Alert Slider tactile haptics on tile tap -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Required for CaffeineWakeService foreground service (Android 14+ specialUse) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- Required on Android 13+ for Caffeine active duration notification -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Optional user-granted exemption so Caffeine timer isn't killed by ColorOS battery saver -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- ColorOS normal-level permission to launch native Sound Effects / OReality Settings directly -->
+    <uses-permission android:name="oplus.permission.settings.LAUNCH_FOR_EXPORT" />
+
+    <!-- Package visibility queries for safe intent resolution & OEM fallbacks (Android 11+) -->
+    <queries>
+        <package android:name="com.dolby.daxappUI" />
+        <package android:name="com.oplus.dolby" />
+        <intent>
+            <action android:name="android.settings.REDUCE_BRIGHT_COLORS_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="oplus.intent.action.settings.DOLBY_MAIN" />
+        </intent>
+        <intent>
+            <action android:name="oplus.intent.action.settings.OREALTY_MAIN" />
+        </intent>
+        <intent>
+            <action android:name="oplus.intent.action.settings.SOUND_EFFECTS_MAIN" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.ACCESSIBILITY_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.SOUND_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.DISPLAY_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.QsTile">
+
+        <!-- Companion Setup & Live Preview UI -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.QsTile">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Invisible zero-UI router for Quick Settings tile long-press -->
+        <activity
+            android:name=".router.TileLongPressActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.QsTile.Transparent">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- 1. Alert Slider Tile (Ring / Vibrate / Silent) — in-place shade switching -->
+        <service
+            android:name=".tiles.AlertSliderTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_ring"
+            android:label="@string/tile_alert_slider_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- 2. Extra Dim Shortcut Tile -->
+        <service
+            android:name=".tiles.ExtraDimTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_extra_dim"
+            android:label="@string/tile_extra_dim_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
+
+        <!-- 3. Caffeine On/Off Toggle Tile — immediate shade binding -->
+        <service
+            android:name=".tiles.CaffeineTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_caffeine"
+            android:label="@string/tile_caffeine_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- 4. Sound EQ / Dolby Atmos Shortcut Tile -->
+        <service
+            android:name=".tiles.SoundEqTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_sound_eq"
+            android:label="@string/tile_sound_eq_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
+
+        <!-- Dormant NotificationListenerService for in-place ColorOS ringer switching -->
+        <service
+            android:name=".service.RingerPrivilegeListenerService"
+            android:exported="true"
+            android:label="Alert Slider Shade Sync"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- On-demand foreground wake service for Caffeine (only runs while step > 0) -->
+        <service
+            android:name=".service.CaffeineWakeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-initiated temporary keep-screen-awake timer controlled from Quick Settings Caffeine tile" />
+        </service>
+
+    </application>
+
+</manifest>
