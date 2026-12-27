@@ -71,7 +71,10 @@ Grab the latest pre-built APK from the **[Releases](../../releases)** tab — no
 - [x] Add Caffeine tile (rock-solid On/Off screen-awake toggle with haptics)
 - [x] Add tile to open the hidden Extra Dim section
 - [x] Fine tuned the haptics for devices which has o haptics
+- [x] Make UI more like ColorOS 17
 - [ ] **Upcoming:** Import Nothing OS-style widgets adapted into ColorOS's design philosophy *(intentionally skipping AI widget builders — no point reinventing tools that dedicated AI coding agents or future ColorOS updates will handle better)*
+- [ ] Add Nothing OS Away Time widget
+- [ ] Add animations like ColorOS *(at last, if I'm bored)*
 
 ---
 
@@ -80,7 +83,7 @@ Grab the latest pre-built APK from the **[Releases](../../releases)** tab — no
 Want a new tile, widget, or ColorOS tweak? Found an OEM quirk on a different device/version?
 
 - Open a **GitHub Issue** in this repository.
-- Or join the community chat: [Join the Telegram Group](YOUR_TELEGRAM_LINK)
+- Or join the community chat: [Join the Telegram Group](https://t.me/+tav7516Xg09iZWI9)
 
 ---
 
