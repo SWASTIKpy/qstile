@@ -1,6 +1,9 @@
 package com.qstile.coloros.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -11,13 +14,11 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,7 +42,7 @@ import com.qstile.coloros.tiles.AlertSliderTileService
 import com.qstile.coloros.tiles.CaffeineTileService
 import com.qstile.coloros.tiles.ExtraDimTileService
 import com.qstile.coloros.tiles.SoundEqTileService
-import com.qstile.coloros.ui.components.HeaderCircleBadge
+import com.qstile.coloros.ui.components.HeaderStarPill
 import com.qstile.coloros.ui.components.SettingsActionRow
 import com.qstile.coloros.ui.components.SettingsDivider
 import com.qstile.coloros.ui.components.SettingsGroupCard
@@ -89,6 +90,7 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
     }
 
     val addText = stringResource(R.string.ui_action_add)
+    val repoUrl = stringResource(R.string.ui_repo_url)
 
     LazyColumn(
         modifier = Modifier
@@ -99,20 +101,32 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Header bar matching ColorOS 17 Settings
+        // Header bar: clean "QS Tiles" title + "Star the repo" pill
         item(key = "header") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(start = 4.dp, top = 6.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                HeaderCircleBadge()
-                Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = stringResource(R.string.ui_header_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = palette.textPrimary
+                )
+                HeaderStarPill(
+                    label = stringResource(R.string.ui_star_repo),
+                    onClick = {
+                        try {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(repoUrl))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        } catch (_: ActivityNotFoundException) {
+                            // No browser installed
+                        }
+                    }
                 )
             }
         }

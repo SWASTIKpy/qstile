@@ -33,8 +33,8 @@ android {
         applicationId = "com.qstile.coloros"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "1.3.3"
+        versionCode = 19
+        versionName = "1.3.4"
 
         vectorDrawables {
             useSupportLibrary = false

@@ -47,33 +47,56 @@ import com.qstile.coloros.ui.theme.LocalSettingsPalette
 private val GroupCardShape = RoundedCornerShape(20.dp)
 
 /**
- * Top bar badge mimicking ColorOS 17's subtle circular settings header control.
+ * Compact header action pill matching ColorOS 17 Settings surface styling.
  */
 @Composable
-fun HeaderCircleBadge(modifier: Modifier = Modifier) {
+fun HeaderStarPill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val palette = LocalSettingsPalette.current
-    Box(
+    val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val shape = CircleShape
+
+    Row(
         modifier = modifier
-            .size(40.dp)
-            .clip(CircleShape)
+            .clip(shape)
             .background(palette.cardSurface)
             .border(
                 width = 0.8.dp,
-                brush = Brush.linearGradient(
+                brush = Brush.verticalGradient(
                     colors = listOf(
                         palette.headerBadgeHighlight,
                         Color.Transparent
                     )
                 ),
-                shape = CircleShape
-            ),
-        contentAlignment = Alignment.Center
+                shape = shape
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = palette.rowRipple)
+            ) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .padding(horizontal = 13.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(
-            painter = painterResource(id = R.drawable.ic_qs_grid_small),
+            painter = painterResource(id = R.drawable.ic_star_small),
             contentDescription = null,
-            tint = palette.textPrimary,
-            modifier = Modifier.size(19.dp)
+            tint = Color(0xFFFFD60A),
+            modifier = Modifier.size(14.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = FontWeight.Medium
+            ),
+            color = palette.textPrimary
         )
     }
 }

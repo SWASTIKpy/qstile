@@ -37,7 +37,9 @@
     <string name="toast_no_settings_target">Unable to open system settings screen</string>
 
     <!-- Companion Settings UI -->
-    <string name="ui_header_title">Quick Settings Tiles</string>
+    <string name="ui_header_title">QS Tiles</string>
+    <string name="ui_star_repo">Star the repo</string>
+    <string name="ui_repo_url">https://github.com/SWASTIKpy/qstile</string>
     <string name="ui_perm_dnd_title">Do Not Disturb access</string>
     <string name="ui_perm_dnd_desc">Required to switch into and out of Silent mode</string>
     <string name="ui_perm_listener_title">In-place shade sync</string>
