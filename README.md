@@ -2,7 +2,7 @@
 
 *Note: The app name may evolve in future releases as its scope expands beyond Quick Settings tiles.*
 
-An ultra-lightweight, no-nonsense Quick Settings utility built natively for **ColorOS / OxygenOS / Realme UI** (tested on OnePlus 13R running ColorOS 17). Free forever, zero paywalls, 100% open source, and built without the hacks that break banking apps or drain your battery.
+An ultra-lightweight, no-nonsense Quick Settings utility built natively for **ColorOS / OxygenOS / Realme UI** (tested on OnePlus 13R running ColorOS 17). Free forever, zero paywalls, fully open source, and built without the hacks that break banking apps or drain your battery.
 
 [![Offline Only](https://img.shields.io/badge/network-offline%20only-1B77FF?style=flat-square)](#at-a-glance-guarantees)
 [![No Root / No ADB](https://img.shields.io/badge/root%20%2F%20adb-not%20required-1B77FF?style=flat-square)](#at-a-glance-guarantees)
