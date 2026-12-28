@@ -142,3 +142,15 @@ adb install -r app/build/outputs/apk/release/app-release-unsigned.apk
 
 ### Platform Trademark
 *Android is a trademark of Google LLC.*
+
+---
+
+## License
+
+This project is governed by **[SWASTIKPY LICENSE v1.0](LICENSE)** (`Copyright (c) 2026 SwastikPy. All Rights Reserved.`).
+
+- **Permitted:** Viewing and auditing the source code for learning/security verification, and downloading official unmodified release APKs for personal, non-commercial use.
+- **Not permitted without written permission:** Copying, modifying, recompiling, repackaging, re-signing, redistributing, uploading, or monetizing the source code or APKs (or using parts of the codebase in other projects).
+- **Lazy-Fork Penalty Clause ("Uthak-Baithak" Provision):** Forking and redistributing without adding genuinely better features or meaningful improvements triggers the ear-holding sit-up apology requirement until the fork is deleted.
+
+See the full text in [LICENSE](LICENSE).
