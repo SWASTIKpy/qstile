@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Used exclusively for optional in-app GitHub Releases update check when opening the UI -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Required to cycle Ringer mode including Silent (DND policy) -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 

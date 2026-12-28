@@ -4,7 +4,7 @@
 
 An ultra-lightweight, no-nonsense Quick Settings utility built natively for **ColorOS / OxygenOS / Realme UI** (tested on OnePlus 13R running ColorOS 17). Free forever, zero paywalls, fully open source, and built without the hacks that break banking apps or drain your battery.
 
-[![Offline Only](https://img.shields.io/badge/network-offline%20only-1B77FF?style=flat-square)](#at-a-glance-guarantees)
+[![GitHub Update Check Only](https://img.shields.io/badge/network-GitHub%20updates%20only-1B77FF?style=flat-square)](#at-a-glance-guarantees)
 [![No Root / No ADB](https://img.shields.io/badge/root%20%2F%20adb-not%20required-1B77FF?style=flat-square)](#at-a-glance-guarantees)
 [![No Accessibility](https://img.shields.io/badge/accessibility%20API-not%20used-1B77FF?style=flat-square)](#at-a-glance-guarantees)
 [![APK Size](https://img.shields.io/badge/APK%20size-~903%20KB-1C1C1E?style=flat-square)](#under-the-hood)
@@ -15,7 +15,7 @@ An ultra-lightweight, no-nonsense Quick Settings utility built natively for **Co
 
 - **No Root & No ADB:** Install the APK and toggle permissions directly inside the app UI.
 - **No Accessibility Service (UPI Safe for now):** Never touches Accessibility APIs, so Indian UPI and banking apps (GPay, PhonePe, Paytm, BHIM, etc.) won't throw security warnings or block transactions.
-- **Zero Data Mining & Offline-Only:** Does not even request the `INTERNET` permission — zero tracking, zero telemetry, zero ads.
+- **Zero Data Mining & Minimal Network:** Requests `INTERNET` **exclusively** to check `https://github.com` (`api.github.com/repos/SWASTIKpy/qstile/releases/latest`) once every 7 days when you open the app UI (or anytime you tap **Check for updates**). Zero analytics, zero telemetry, zero ads, and zero background network activity.
 - **Always Free & Open Source:** No paywalled tiles, no "Pro" upsells — the best utilities stay free forever.
 - **Ultra-Lightweight Footprint:** ~0% idle battery drain (pure event-driven `TileService` architecture) and ~28–35 MB cached RAM footprint (~5 MB active physical RAM once Android compresses idle pages).
 
@@ -48,6 +48,8 @@ Grab the latest pre-built APK from the **[Releases](../../releases)** tab — no
    - **Background activity** — stops ColorOS from freezing active tiles / Caffeine.
 4. **Lock in Recents *(recommended on ColorOS / OxygenOS / Realme UI)*:** Open **Recents**, tap **`⋮`** on the app card, and select **Lock** so ColorOS Athena doesn't force-stop tile bindings when you tap **Clear All**.
 5. Tap **Add** next to each tile in the app to drop them straight into Quick Settings (via `StatusBarManager.requestAddTileService()` on Android 13+).
+
+> **Versioning Note:** Public GitHub release numbers may occasionally skip a version (e.g., jumping from `v1.0.0` to `v1.0.3` or `v1.4.2` to `v1.4.4`). Intermediate builds (`v1.0.1`, `v1.0.2`, etc.) are local hardware test iterations used to catch and patch ColorOS-specific quirks before publishing a stable APK. The internal `versionCode` always increments monotonically, so every public release installs cleanly as an in-place update over previous versions.
 
 ---
 

@@ -78,4 +78,17 @@
     <string name="away_widget_daily_desc">Shows today\'s away time progress during active hours</string>
     <string name="away_widget_weekly_desc">Shows 7-day away time total, average, and dotted graph</string>
     <string name="toast_widget_pin_unavailable">Long-press the home screen to add widgets manually</string>
+
+    <!-- In-app Update Checker -->
+    <string name="update_banner_title">Update available · %1$s</string>
+    <string name="update_action">Update</string>
+    <string name="update_download_action">Download update</string>
+    <string name="update_dismiss_action">Dismiss for this version</string>
+    <string name="update_notes_fallback">Bug fixes and improvements.</string>
+    <string name="update_row_version">Version</string>
+    <string name="update_status_check">v%1$s · Check for updates</string>
+    <string name="update_status_checking">Checking…</string>
+    <string name="update_status_up_to_date">Up to date</string>
+    <string name="update_status_available">Update available</string>
+    <string name="update_status_failed">Couldn\'t check</string>
 </resources>

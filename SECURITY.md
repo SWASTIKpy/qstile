@@ -6,7 +6,7 @@ If you discover a security or privilege issue (for example, an unintended export
 
 ## Security & Privacy Model
 
-- **Offline-only:** This app does **not** request `android.permission.INTERNET` and sends zero telemetry, analytics, or crash reports anywhere.
+- **Zero telemetry / GitHub update check only:** `android.permission.INTERNET` is used exclusively to check GitHub Releases (`api.github.com/repos/SWASTIKpy/qstile/releases/latest`) when opening the app UI (7-day cache) or tapping **Check for updates**. No `REQUEST_INSTALL_PACKAGES`, no analytics, no crash reports, and zero background network activity.
 - **No Accessibility Service:** Does not declare or bind any `AccessibilityService`, keeping banking and UPI apps (GPay, PhonePe, Paytm, BHIM, etc.) unaffected.
 - **No Root / No ADB:** Uses standard Android APIs plus ColorOS's normal-level `LAUNCH_FOR_EXPORT` permission.
 - **Backup disabled:** `android:allowBackup="false"` prevents local preferences or state from being copied into cloud/ADB backups.
