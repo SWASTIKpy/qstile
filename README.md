@@ -73,7 +73,7 @@ Grab the latest pre-built APK from the **[Releases](../../releases)** tab — no
 - [x] Fine tuned the haptics for devices which has o haptics
 - [x] Make UI more like ColorOS 17
 - [ ] **Upcoming:** Import Nothing OS-style widgets adapted into ColorOS's design philosophy *(intentionally skipping AI widget builders — no point reinventing tools that dedicated AI coding agents or future ColorOS updates will handle better)*
-- [ ] Add Nothing OS Away Time widget
+- [x] Add Nothing OS Away Time widget
 - [ ] Add animations like ColorOS *(at last, if I'm bored)*
 
 ---

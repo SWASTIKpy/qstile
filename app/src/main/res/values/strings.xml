@@ -38,7 +38,7 @@
 
     <!-- Companion Settings UI -->
     <string name="ui_header_title">QS Tiles</string>
-    <string name="ui_star_repo">Star the repo</string>
+    <string name="ui_star_repo">Star the project</string>
     <string name="ui_repo_url">https://github.com/SWASTIKpy/qstile</string>
     <string name="ui_perm_dnd_title">Do Not Disturb access</string>
     <string name="ui_perm_dnd_desc">Required to switch into and out of Silent mode</string>
@@ -53,4 +53,29 @@
     <string name="ui_action_add">Add</string>
     <string name="ui_recents_tip_title">Recents lock tip</string>
     <string name="ui_recents_tip_desc">Lock this app in Recents once (Swipe up → ⋮ → Lock) so Clear All skips it</string>
+
+    <!-- Away Time -->
+    <string name="away_section_title">Away Time</string>
+    <string name="away_title">Away Time</string>
+    <string name="away_back_desc">Back</string>
+    <string name="away_label_short">Away</string>
+    <string name="away_today">Today</string>
+    <string name="away_weekly_title">Weekly away time</string>
+    <string name="away_day_average">Day average</string>
+    <string name="away_active_hours">Active hours</string>
+    <string name="away_day_starts_at">Day starts at</string>
+    <string name="away_day_ends_at">Day ends at</string>
+    <string name="away_privacy_note">Your away time data will always stay on your device. It is never uploaded or shared without your permission.</string>
+    <string name="away_row_open_title">Away Time &amp; Active Hours</string>
+    <string name="away_row_open_desc">Weekly breakdown and screen-off active window</string>
+    <string name="away_row_open_action">Open</string>
+    <string name="away_row_pin_daily_title">Add Daily Away Widget (4×2)</string>
+    <string name="away_row_pin_daily_desc">Compact progress bar for today\'s away time</string>
+    <string name="away_row_pin_weekly_title">Add Weekly Graph Widget (4×4)</string>
+    <string name="away_row_pin_weekly_desc">7-day dotted chart with daily average</string>
+    <string name="away_widget_daily_label">Away Time (Daily)</string>
+    <string name="away_widget_weekly_label">Away Time (Weekly)</string>
+    <string name="away_widget_daily_desc">Shows today\'s away time progress during active hours</string>
+    <string name="away_widget_weekly_desc">Shows 7-day away time total, average, and dotted graph</string>
+    <string name="toast_widget_pin_unavailable">Long-press the home screen to add widgets manually</string>
 </resources>

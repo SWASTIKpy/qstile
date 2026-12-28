@@ -74,6 +74,43 @@
             </intent-filter>
         </activity>
 
+        <!-- Away Time Weekly Breakdown & Active Hours (also widget configuration target) -->
+        <activity
+            android:name=".AwayTimeActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.QsTile">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Home Screen Widget: Daily Away Time (4x2) -->
+        <receiver
+            android:name=".away.DailyAwayWidgetProvider"
+            android:exported="true"
+            android:label="@string/away_widget_daily_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_daily_away_info" />
+        </receiver>
+
+        <!-- Home Screen Widget: Weekly Away Time Graph (4x4) -->
+        <receiver
+            android:name=".away.WeeklyAwayWidgetProvider"
+            android:exported="true"
+            android:label="@string/away_widget_weekly_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weekly_away_info" />
+        </receiver>
+
         <!-- Invisible zero-UI router for Quick Settings tile long-press -->
         <activity
             android:name=".router.TileLongPressActivity"

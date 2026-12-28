@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -36,7 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.qstile.coloros.AwayTimeActivity
 import com.qstile.coloros.R
+import com.qstile.coloros.away.AwayTimeWidgetUpdater
 import com.qstile.coloros.core.PermissionsHelper
 import com.qstile.coloros.tiles.AlertSliderTileService
 import com.qstile.coloros.tiles.CaffeineTileService
@@ -218,7 +221,51 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
             }
         }
 
-        // Group 3 — Prominent ColorOS Blue Recents lock tip
+        // Group 3 — Away Time Tracker & Widgets
+        item(key = "away_time_group") {
+            SettingsGroupCard {
+                SettingsActionRow(
+                    title = stringResource(R.string.away_row_open_title),
+                    subtitle = stringResource(R.string.away_row_open_desc),
+                    trailingText = stringResource(R.string.away_row_open_action),
+                    onClick = {
+                        context.startActivity(Intent(context, AwayTimeActivity::class.java))
+                    }
+                )
+                SettingsDivider()
+                SettingsActionRow(
+                    title = stringResource(R.string.away_row_pin_daily_title),
+                    subtitle = stringResource(R.string.away_row_pin_daily_desc),
+                    trailingText = addText,
+                    onClick = {
+                        if (!AwayTimeWidgetUpdater.requestPinDailyWidget(context)) {
+                            Toast.makeText(
+                                context,
+                                R.string.toast_widget_pin_unavailable,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                )
+                SettingsDivider()
+                SettingsActionRow(
+                    title = stringResource(R.string.away_row_pin_weekly_title),
+                    subtitle = stringResource(R.string.away_row_pin_weekly_desc),
+                    trailingText = addText,
+                    onClick = {
+                        if (!AwayTimeWidgetUpdater.requestPinWeeklyWidget(context)) {
+                            Toast.makeText(
+                                context,
+                                R.string.toast_widget_pin_unavailable,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                )
+            }
+        }
+
+        // Group 4 — Prominent Recents lock tip
         item(key = "recents_tip") {
             SettingsHighlightTipCard(
                 title = stringResource(R.string.ui_recents_tip_title),

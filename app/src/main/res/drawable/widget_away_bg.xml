@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer luminous top-lit hairline border -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="#FF23262E"
+                android:startColor="#FF3B4354"
+                android:type="linear" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <!-- Living Flow obsidian-indigo base surface -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:centerColor="#FF151922"
+                android:endColor="#FF121318"
+                android:startColor="#FF1D2434"
+                android:type="linear" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+    <!-- Subtle cool top-left Living Flow blue ambient pool -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.18"
+                android:centerY="0.14"
+                android:endColor="#00000000"
+                android:gradientRadius="170dp"
+                android:startColor="#303278FF"
+                android:type="radial" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+    <!-- Faint crimson micro-glow anchoring the Brand of Sacrifice corner -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.90"
+                android:centerY="0.88"
+                android:endColor="#00000000"
+                android:gradientRadius="120dp"
+                android:startColor="#26E5283B"
+                android:type="radial" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+</layer-list>
