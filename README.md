@@ -121,3 +121,22 @@ adb install -r app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
 *(Note: Release builds are unsigned by default in Gradle. Sign with `apksigner` or your own `signingConfigs` block before installing — or use `./gradlew installDebug` for quick local testing.)*
+
+---
+
+## Trademarks, Credits & Fair Use Disclaimer
+
+### Non-Affiliation & OS Trademarks
+- This project is an independent, community-built utility and is **not affiliated with, endorsed by, or sponsored by OPPO, OnePlus, Realme, or Nothing Technology Limited**.
+- **ColorOS™** is a trademark of Guangdong OPPO Mobile Telecommunications Corp., Ltd.
+- **OxygenOS™** and **OnePlus™** are trademarks of OnePlus Technology (Shenzhen) Co., Ltd.
+- **Realme UI™** is a trademark of Realme Chongqing Mobile Telecommunications Corp., Ltd.
+- **Nothing OS™** is a trademark of Nothing Technology Limited.
+- All UI layouts, widgets, and graphics in this repository are **clean-room, built-from-scratch implementations** inspired by ColorOS and Nothing OS design philosophies — zero proprietary system APKs, assets, or closed-source OEM libraries are bundled or redistributed.
+
+### Artwork & Cultural Homage (*Berserk*)
+- The **Brand of Sacrifice** emblem (featured exclusively in the non-commercial `github` community build) is credited to **Kentaro Miura, Studio Gaga, and Hakusensha (*Berserk*)**.
+- It is included purely as a **non-commercial fan homage** with zero monetization, ads, or paid tiers. The `playstore` build variant uses an original geometric compass emblem instead.
+
+### Platform Trademark
+*Android is a trademark of Google LLC.*
