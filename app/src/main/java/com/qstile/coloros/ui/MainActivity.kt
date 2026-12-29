@@ -1,15 +1,21 @@
 package com.qstile.coloros.ui
 
+import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -36,11 +42,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -61,6 +69,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,9 +94,11 @@ import com.qstile.coloros.ui.components.SettingsActionRow
 import com.qstile.coloros.ui.components.SettingsDivider
 import com.qstile.coloros.ui.components.SettingsGroupCard
 import com.qstile.coloros.ui.components.SettingsHighlightTipCard
+import com.qstile.coloros.ui.components.SettingsStatusPermissionRow
 import com.qstile.coloros.ui.components.SettingsToggleRow
 import com.qstile.coloros.ui.theme.ColorOsSettingsTheme
 import com.qstile.coloros.ui.theme.LocalSettingsPalette
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -130,6 +141,65 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var checkState by remember { mutableStateOf(UpdateCheckUiState.IDLE) }
     var showNotesSheet by remember { mutableStateOf(false) }
+    var showRestrictedSettingsSheet by remember { mutableStateOf(false) }
+    var highlightNotifications by remember { mutableStateOf(false) }
+    var highlightDndAndShade by remember { mutableStateOf(false) }
+
+    val lazyListState = rememberLazyListState()
+    val uiPrefs = remember(context) {
+        context.getSharedPreferences("ui_prefs", Context.MODE_PRIVATE)
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        permissions = PermissionsHelper.snapshot(context)
+    }
+
+    val requestNotificationPermission: () -> Unit = {
+        if (!permissions.notificationsGranted &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !PermissionsHelper.isPostNotificationsRuntimeGranted(context)
+        ) {
+            val hasAsked = uiPrefs.getBoolean("asked_post_notifications", false)
+            val canShowRationale = ActivityCompat.shouldShowRequestPermissionRationale(
+                activity,
+                Manifest.permission.POST_NOTIFICATIONS
+            )
+            if (!hasAsked || canShowRationale) {
+                uiPrefs.edit().putBoolean("asked_post_notifications", true).apply()
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                PermissionsHelper.openNotificationSettings(context)
+            }
+        } else {
+            PermissionsHelper.openNotificationSettings(context)
+        }
+    }
+
+    // Auto-prompt Android 13+ POST_NOTIFICATIONS on launch when not yet granted
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !PermissionsHelper.isPostNotificationsRuntimeGranted(context)
+        ) {
+            uiPrefs.edit().putBoolean("asked_post_notifications", true).apply()
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    // Auto-reset temporary permission highlight glows after 2.5s (no infinite loops)
+    LaunchedEffect(highlightNotifications) {
+        if (highlightNotifications) {
+            delay(2500L)
+            highlightNotifications = false
+        }
+    }
+    LaunchedEffect(highlightDndAndShade) {
+        if (highlightDndAndShade) {
+            delay(2500L)
+            highlightDndAndShade = false
+        }
+    }
 
     // 7-day-cached check runs strictly when the user opens MainActivity (zero background polling)
     LaunchedEffect(Unit) {
@@ -169,6 +239,7 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
     }
 
     LazyColumn(
+        state = lazyListState,
         modifier = Modifier
             .fillMaxSize()
             .background(palette.background)
@@ -237,6 +308,14 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
                     title = stringResource(R.string.ui_perm_dnd_title),
                     subtitle = stringResource(R.string.ui_perm_dnd_desc),
                     checked = permissions.dndPolicyGranted,
+                    highlighted = highlightDndAndShade,
+                    highlightColor = palette.accentBlue,
+                    highlightShape = RoundedCornerShape(
+                        topStart = 20.dp,
+                        topEnd = 20.dp,
+                        bottomStart = 4.dp,
+                        bottomEnd = 4.dp
+                    ),
                     onClick = { PermissionsHelper.openDndPolicySettings(context) }
                 )
                 SettingsDivider()
@@ -244,7 +323,28 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
                     title = stringResource(R.string.ui_perm_listener_title),
                     subtitle = stringResource(R.string.ui_perm_listener_desc),
                     checked = permissions.notificationListenerGranted,
-                    onClick = { PermissionsHelper.openNotificationListenerSettings(context) }
+                    highlighted = highlightDndAndShade,
+                    highlightColor = palette.accentBlue,
+                    highlightShape = RoundedCornerShape(4.dp),
+                    onClick = {
+                        if (!permissions.notificationListenerGranted) {
+                            showRestrictedSettingsSheet = true
+                        } else {
+                            PermissionsHelper.openNotificationListenerSettings(context)
+                        }
+                    }
+                )
+                SettingsDivider()
+                SettingsStatusPermissionRow(
+                    title = stringResource(R.string.ui_perm_notifications_title),
+                    subtitle = stringResource(R.string.ui_perm_notifications_desc),
+                    granted = permissions.notificationsGranted,
+                    allowedText = stringResource(R.string.ui_perm_status_allowed),
+                    requiredText = stringResource(R.string.ui_perm_status_required),
+                    highlighted = highlightNotifications,
+                    highlightColor = Color(0xFFFF2A3C),
+                    highlightShape = RoundedCornerShape(4.dp),
+                    onClick = requestNotificationPermission
                 )
                 SettingsDivider()
                 SettingsToggleRow(
@@ -270,6 +370,10 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
                             labelRes = R.string.tile_alert_slider_label,
                             iconRes = R.drawable.ic_ring
                         )
+                        if (!permissions.dndPolicyGranted || !permissions.notificationListenerGranted) {
+                            highlightDndAndShade = true
+                            scope.launch { lazyListState.animateScrollToItem(0) }
+                        }
                     }
                 )
                 SettingsDivider()
@@ -298,6 +402,11 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
                             labelRes = R.string.tile_caffeine_label,
                             iconRes = R.drawable.ic_caffeine
                         )
+                        if (!permissions.notificationsGranted) {
+                            highlightNotifications = true
+                            scope.launch { lazyListState.animateScrollToItem(0) }
+                            requestNotificationPermission()
+                        }
                     }
                 )
                 SettingsDivider()
@@ -361,38 +470,42 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
             }
         }
 
-        // Group 4 — Prominent Recents lock tip
-        item(key = "recents_tip") {
-            SettingsHighlightTipCard(
-                title = stringResource(R.string.ui_recents_tip_title),
-                subtitle = stringResource(R.string.ui_recents_tip_desc)
-            )
-        }
-
-        // Group 5 — Version & Manual Update Check Row
-        item(key = "version_row") {
-            SettingsGroupCard {
-                VersionCheckRow(
-                    title = stringResource(R.string.update_row_version),
-                    trailingText = versionTrailingText,
-                    onClick = {
-                        if (checkState == UpdateCheckUiState.CHECKING) return@VersionCheckRow
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        checkState = UpdateCheckUiState.CHECKING
-                        scope.launch {
-                            val result = UpdateChecker.check(context, force = true)
-                            if (result == null) {
-                                checkState = UpdateCheckUiState.FAILED
-                            } else {
-                                updateInfo = result
-                                checkState = if (result.isUpdateAvailable) {
-                                    UpdateCheckUiState.AVAILABLE
+        // Footer pair — Version & Updates grouped directly above Recents lock tip
+        item(key = "footer_group") {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SettingsGroupCard {
+                    VersionCheckRow(
+                        title = stringResource(R.string.update_row_version),
+                        trailingText = versionTrailingText,
+                        onClick = {
+                            if (checkState == UpdateCheckUiState.CHECKING) return@VersionCheckRow
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            checkState = UpdateCheckUiState.CHECKING
+                            scope.launch {
+                                val result = UpdateChecker.check(context, force = true)
+                                if (result == null) {
+                                    checkState = UpdateCheckUiState.FAILED
                                 } else {
-                                    UpdateCheckUiState.UP_TO_DATE
+                                    updateInfo = result
+                                    checkState = if (result.isUpdateAvailable) {
+                                        UpdateCheckUiState.AVAILABLE
+                                    } else {
+                                        UpdateCheckUiState.UP_TO_DATE
+                                    }
                                 }
                             }
                         }
-                    }
+                    )
+                }
+
+                SettingsHighlightTipCard(
+                    title = stringResource(R.string.ui_recents_tip_title),
+                    subtitle = stringResource(R.string.ui_recents_tip_desc)
                 )
             }
         }
@@ -484,6 +597,121 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
                         style = MaterialTheme.typography.labelLarge,
                         color = palette.textSecondary
                     )
+                }
+            }
+        }
+    }
+
+    // ColorOS 17 "Restricted settings" helper sheet before opening Notification Access
+    if (showRestrictedSettingsSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        val rimColor = if (palette.isDark) Color(0xFF2E2E32) else palette.divider
+        val secondaryBtnColor = if (palette.isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
+
+        ModalBottomSheet(
+            onDismissRequest = { showRestrictedSettingsSheet = false },
+            sheetState = sheetState,
+            containerColor = palette.cardSurface,
+            shape = sheetShape,
+            dragHandle = null
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(width = 1.dp, color = rimColor, shape = sheetShape)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 22.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(if (palette.isDark) Color(0xFF48484A) else Color(0xFFD1D1D6))
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = stringResource(R.string.ui_restricted_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                    color = palette.textPrimary
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = stringResource(R.string.ui_restricted_body),
+                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+                    color = palette.textSecondary
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(CircleShape)
+                            .background(secondaryBtnColor)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = ripple(color = palette.rowRipple)
+                            ) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showRestrictedSettingsSheet = false
+                                PermissionsHelper.openAppInfoSettings(context)
+                            }
+                            .padding(vertical = 13.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ui_restricted_open_app_info),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .clip(CircleShape)
+                            .background(palette.accentBlue)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = ripple(color = Color.White.copy(alpha = 0.2f))
+                            ) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showRestrictedSettingsSheet = false
+                                PermissionsHelper.openNotificationListenerSettings(context)
+                            }
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ui_restricted_continue),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         }

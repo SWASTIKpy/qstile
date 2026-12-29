@@ -33,13 +33,13 @@ object AwayTimeBitmaps {
      * Renders the segmented Away Time timeline bar matching the reference design:
      * each screen-off -> unlock session is plotted as a crisp rounded vertical-pill Living Flow
      * blue segment clipped cleanly inside the rounded capsule track, with a thin white vertical
-     * "current time" indicator line underneath.
+     * progress indicator needle aligned to today's actual Away Time ratio underneath.
      */
     fun renderDailySegmentedBarBitmap(
         context: Context,
         segments: List<AwaySegment>,
         fallbackRatio: Float,
-        currentTimeRatio: Float,
+        needleProgressRatio: Float,
         widthDp: Float = 280f,
         heightDp: Float = 72f
     ): Bitmap {
@@ -113,13 +113,17 @@ object AwayTimeBitmaps {
 
         canvas.restore()
 
-        // Crisp white vertical "current time" indicator line underneath the bar
-        val indX = (padH + trackWidth * currentTimeRatio.coerceIn(0.02f, 0.98f))
+        // Crisp white vertical progress needle aligned to today's actual Away Time ratio
+        val needleStroke = 1.6f * density
+        val halfStroke = needleStroke / 2f
+        val needleProgress = needleProgressRatio.coerceIn(0f, 1f)
+        val indX = (padH + trackWidth * needleProgress)
+            .coerceIn(padH + halfStroke, (trackRect.right - halfStroke).coerceAtLeast(padH + halfStroke))
         val indTop = barBottom + 9f * density
         val indBottom = (height - 2f * density).coerceAtLeast(indTop + 14f * density)
         val indicatorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_WHITE
-            strokeWidth = 1.6f * density
+            strokeWidth = needleStroke
             strokeCap = Paint.Cap.ROUND
         }
         canvas.drawLine(indX, indTop, indX, indBottom, indicatorPaint)

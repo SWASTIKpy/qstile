@@ -44,6 +44,14 @@
     <string name="ui_perm_dnd_desc">Required to switch into and out of Silent mode</string>
     <string name="ui_perm_listener_title">In-place shade sync</string>
     <string name="ui_perm_listener_desc">Keeps Quick Settings open when switching ringer modes</string>
+    <string name="ui_perm_notifications_title">Notifications</string>
+    <string name="ui_perm_notifications_desc">Required by ColorOS 17 so Caffeine stays awake</string>
+    <string name="ui_perm_status_allowed">Allowed</string>
+    <string name="ui_perm_status_required">Required</string>
+    <string name="ui_restricted_title">If the toggle is greyed out</string>
+    <string name="ui_restricted_body">Android 13+ blocks Notification Access for sideloaded APKs by default. If \'Restricted setting\' appears:\n\n1. Open App Info\n2. Tap the top-right three dots (⋮)\n3. Tap \'Allow restricted settings\'\n4. Return here and switch In-place shade sync ON</string>
+    <string name="ui_restricted_open_app_info">Open App Info</string>
+    <string name="ui_restricted_continue">Continue to Settings</string>
     <string name="ui_perm_battery_title">Background activity</string>
     <string name="ui_perm_battery_desc">Prevents ColorOS from freezing active tiles</string>
     <string name="ui_tile_alert_desc">Tap to cycle Ring, Vibrate, Silent · Hold for Sound</string>
@@ -65,6 +73,10 @@
     <string name="away_active_hours">Active hours</string>
     <string name="away_day_starts_at">Day starts at</string>
     <string name="away_day_ends_at">Day ends at</string>
+    <string name="away_needle_section">Indicator needle</string>
+    <string name="away_needle_time_title">Track current time</string>
+    <string name="away_needle_time_desc_on">White line marks the current time of day</string>
+    <string name="away_needle_time_desc_off">White line tracks today\'s away time progress</string>
     <string name="away_privacy_note">Your away time data will always stay on your device. It is never uploaded or shared without your permission.</string>
     <string name="away_row_open_title">Away Time &amp; Active Hours</string>
     <string name="away_row_open_desc">Weekly breakdown and screen-off active window</string>

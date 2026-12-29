@@ -41,7 +41,7 @@ object AwayTimeWidgetUpdater {
             context = context,
             segments = summary.todaySegments,
             fallbackRatio = summary.todayRatio,
-            currentTimeRatio = summary.currentTimeRatio
+            needleProgressRatio = summary.needleProgressRatio
         )
         val durationText = AwayTimeTracker.formatCompact(summary.todayMs)
 

@@ -67,6 +67,7 @@ import com.qstile.coloros.away.AwayTimeTracker
 import com.qstile.coloros.away.AwayTimeWidgetUpdater
 import com.qstile.coloros.ui.components.SettingsDivider
 import com.qstile.coloros.ui.components.SettingsGroupCard
+import com.qstile.coloros.ui.components.SettingsToggleRow
 import com.qstile.coloros.ui.theme.ColorOsSettingsTheme
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -264,6 +265,39 @@ private fun AwayTimeScreen(onBack: () -> Unit) {
             }
         }
 
+        // Card 3 — Indicator Needle Mode Toggle
+        item(key = "needle_mode_header") {
+            Text(
+                text = stringResource(R.string.away_needle_section),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MutedText,
+                modifier = Modifier.padding(start = 12.dp, top = 6.dp)
+            )
+        }
+
+        item(key = "needle_mode_card") {
+            SettingsGroupCard {
+                SettingsToggleRow(
+                    title = stringResource(R.string.away_needle_time_title),
+                    subtitle = stringResource(
+                        if (summary.needleShowsCurrentTime) {
+                            R.string.away_needle_time_desc_on
+                        } else {
+                            R.string.away_needle_time_desc_off
+                        }
+                    ),
+                    checked = summary.needleShowsCurrentTime,
+                    onClick = {
+                        AwayTimeTracker.setNeedleShowsCurrentTime(
+                            context = context,
+                            showCurrentTime = !summary.needleShowsCurrentTime
+                        )
+                        summary = AwayTimeTracker.getSummary(context)
+                    }
+                )
+            }
+        }
+
         // Privacy Footer
         item(key = "privacy_footer") {
             Column(
@@ -389,7 +423,7 @@ private fun WeeklyAwayGraphCard(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Today's segmented Living Flow bar + crisp white current-time marker
+                // Today's segmented Living Flow bar + crisp white Away Time progress needle
                 TodaySegmentedBarPreview(summary = summary)
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -636,13 +670,17 @@ private fun TodaySegmentedBarPreview(summary: AwayTimeSummary) {
         }
         drawContext.canvas.restore()
 
-            // Thin white vertical current-time indicator underneath
-            val indX = summary.currentTimeRatio.coerceIn(0.02f, 0.98f) * w
+            // Thin white vertical indicator needle bound to user's selected mode
+            // (Away Time progress or current time of day)
+            val needleProgress = summary.needleProgressRatio
+            val needleStroke = 1.6.dp.toPx()
+            val halfStroke = needleStroke / 2f
+            val indX = (needleProgress * w).coerceIn(halfStroke, (w - halfStroke).coerceAtLeast(halfStroke))
             drawLine(
                 color = Color.White,
                 start = Offset(indX, barHeight + 6.dp.toPx()),
                 end = Offset(indX, size.height),
-                strokeWidth = 1.6.dp.toPx(),
+                strokeWidth = needleStroke,
                 cap = androidx.compose.ui.graphics.StrokeCap.Round
             )
         }

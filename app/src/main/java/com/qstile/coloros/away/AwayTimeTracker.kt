@@ -28,12 +28,22 @@ data class AwayTimeSummary(
     val todayRatio: Float,
     val todaySegments: List<AwaySegment>,
     val currentTimeRatio: Float,
+    val needleShowsCurrentTime: Boolean,
     val last7Days: List<DayAwayEntry>,
     val weeklyTotalMs: Long,
     val dailyAverageMs: Long,
     val dayStartMinutes: Int,
     val dayEndMinutes: Int
-)
+) {
+    val needleProgressRatio: Float
+        get() = if (needleShowsCurrentTime) {
+            currentTimeRatio.coerceIn(0f, 1f)
+        } else if (activeWindowDurationMs > 0L) {
+            (todayMs.toFloat() / activeWindowDurationMs.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+}
 
 /**
  * Pure event-driven Away Time engine backed by SharedPreferences.
@@ -45,6 +55,7 @@ object AwayTimeTracker {
     private const val KEY_DAY_START = "day_start_minutes"
     private const val KEY_DAY_END = "day_end_minutes"
     private const val KEY_LAST_SCREEN_OFF = "last_screen_off_epoch_ms"
+    private const val KEY_NEEDLE_SHOWS_TIME = "needle_shows_current_time"
     private const val BUCKET_PREFIX = "away_ms_"
     private const val SESSIONS_PREFIX = "away_seg_"
 
@@ -64,6 +75,16 @@ object AwayTimeTracker {
 
     fun getDayEndMinutes(context: Context): Int =
         prefs(context).getInt(KEY_DAY_END, DEFAULT_END_MINUTES).coerceIn(0, MINUTES_PER_DAY)
+
+    fun getNeedleShowsCurrentTime(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_NEEDLE_SHOWS_TIME, true)
+
+    fun setNeedleShowsCurrentTime(context: Context, showCurrentTime: Boolean) {
+        prefs(context).edit()
+            .putBoolean(KEY_NEEDLE_SHOWS_TIME, showCurrentTime)
+            .apply()
+        AwayTimeWidgetUpdater.refreshAll(context)
+    }
 
     fun setActiveHours(context: Context, startMinutes: Int, endMinutes: Int) {
         val safeStart = startMinutes.coerceIn(0, MINUTES_PER_DAY - 1)
@@ -216,6 +237,7 @@ object AwayTimeTracker {
 
         val segments = readSegmentsForDay(sp, today, startMin, endMin, zone)
         val currentRatio = computeCurrentTimeRatio(now, startMin, endMin)
+        val needleShowsTime = getNeedleShowsCurrentTime(context)
 
         return AwayTimeSummary(
             todayMs = todayMs,
@@ -223,6 +245,7 @@ object AwayTimeTracker {
             todayRatio = ratio,
             todaySegments = segments,
             currentTimeRatio = currentRatio,
+            needleShowsCurrentTime = needleShowsTime,
             last7Days = days,
             weeklyTotalMs = weeklyTotalMs,
             dailyAverageMs = dailyAvgMs,

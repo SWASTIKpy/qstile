@@ -58,8 +58,8 @@ object PermissionsHelper {
         context.getSystemService(NotificationManager::class.java)
             ?.isNotificationPolicyAccessGranted == true
 
-    fun areNotificationsGranted(context: Context): Boolean {
-        val runtimeGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    fun isPostNotificationsRuntimeGranted(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
                 context,
                 Manifest.permission.POST_NOTIFICATIONS
@@ -67,8 +67,10 @@ object PermissionsHelper {
         } else {
             true
         }
-        return runtimeGranted && NotificationManagerCompat.from(context).areNotificationsEnabled()
-    }
+
+    fun areNotificationsGranted(context: Context): Boolean =
+        isPostNotificationsRuntimeGranted(context) &&
+            NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     fun isIgnoringBatteryOptimizations(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java)
@@ -90,6 +92,13 @@ object PermissionsHelper {
             data = Uri.fromParts("package", context.packageName, null)
         }
         TileIntents.launchSafely(context, primary, fallback)
+    }
+
+    fun openAppInfoSettings(context: Context) {
+        val primary = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", context.packageName, null)
+        }
+        TileIntents.launchSafely(context, primary, Intent(Settings.ACTION_SETTINGS))
     }
 
     @SuppressLint("BatteryLife")

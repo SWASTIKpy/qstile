@@ -50,9 +50,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -419,15 +425,31 @@ fun SettingsToggleRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    highlighted: Boolean = false,
+    highlightColor: Color = LocalSettingsPalette.current.accentBlue,
+    highlightShape: Shape = RoundedCornerShape(10.dp)
 ) {
     val palette = LocalSettingsPalette.current
     val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
+    val pulseAlpha = rememberPermissionPulseAlpha(highlighted && !checked)
+    val density = LocalDensity.current
+    val strokePx = remember(density) { with(density) { 1.5.dp.toPx() } }
+    val strokePath = remember { Path() }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .drawBehind {
+                drawPermissionHighlight(
+                    alpha = pulseAlpha.value,
+                    highlightColor = highlightColor,
+                    highlightShape = highlightShape,
+                    strokePx = strokePx,
+                    strokePath = strokePath
+                )
+            }
             .clickable(
                 interactionSource = interactionSource,
                 indication = ripple(color = palette.rowRipple)
@@ -456,6 +478,149 @@ fun SettingsToggleRow(
 
         ColorOsSwitch(checked = checked)
     }
+}
+
+@Composable
+fun SettingsStatusPermissionRow(
+    title: String,
+    subtitle: String,
+    granted: Boolean,
+    allowedText: String,
+    requiredText: String,
+    onClick: () -> Unit,
+    highlighted: Boolean = false,
+    highlightColor: Color = Color(0xFFFF2A3C),
+    highlightShape: Shape = RoundedCornerShape(10.dp)
+) {
+    val palette = LocalSettingsPalette.current
+    val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pulseAlpha = rememberPermissionPulseAlpha(highlighted && !granted)
+    val density = LocalDensity.current
+    val strokePx = remember(density) { with(density) { 1.5.dp.toPx() } }
+    val strokePath = remember { Path() }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                drawPermissionHighlight(
+                    alpha = pulseAlpha.value,
+                    highlightColor = highlightColor,
+                    highlightShape = highlightShape,
+                    strokePx = strokePx,
+                    strokePath = strokePath
+                )
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = palette.rowRipple)
+            ) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = palette.textPrimary
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textSecondary
+            )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Text(
+            text = if (granted) allowedText else requiredText,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = if (granted) FontWeight.Normal else FontWeight.Medium
+            ),
+            color = if (granted) palette.trailingText else highlightColor
+        )
+
+        if (!granted) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                painter = painterResource(id = R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = highlightColor.copy(alpha = 0.85f),
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawPermissionHighlight(
+    alpha: Float,
+    highlightColor: Color,
+    highlightShape: Shape,
+    strokePx: Float,
+    strokePath: Path
+) {
+    if (alpha <= 0.005f) return
+    val outline = highlightShape.createOutline(size, layoutDirection, this)
+    if (outline !is Outline.Rounded) return
+
+    val rr = outline.roundRect
+    val half = strokePx / 2f
+    fun inset(r: CornerRadius) = CornerRadius(
+        (r.x - half).coerceAtLeast(0f),
+        (r.y - half).coerceAtLeast(0f)
+    )
+
+    drawOutline(
+        outline = outline,
+        color = highlightColor.copy(alpha = 0.085f * alpha)
+    )
+
+    strokePath.reset()
+    strokePath.addRoundRect(
+        RoundRect(
+            left = rr.left + half,
+            top = rr.top + half,
+            right = rr.right - half,
+            bottom = rr.bottom - half,
+            topLeftCornerRadius = inset(rr.topLeftCornerRadius),
+            topRightCornerRadius = inset(rr.topRightCornerRadius),
+            bottomRightCornerRadius = inset(rr.bottomRightCornerRadius),
+            bottomLeftCornerRadius = inset(rr.bottomLeftCornerRadius)
+        )
+    )
+    drawPath(
+        path = strokePath,
+        color = highlightColor.copy(alpha = 0.94f * alpha),
+        style = Stroke(width = strokePx)
+    )
+}
+
+/**
+ * Finite 2-beat highlight pulse (~2.5s) drawn strictly via drawBehind with zero idle loops.
+ */
+@Composable
+private fun rememberPermissionPulseAlpha(active: Boolean): Animatable<Float, *> {
+    val alpha = remember { Animatable(0f) }
+    LaunchedEffect(active) {
+        if (active) {
+            val ease = FastOutSlowInEasing
+            alpha.animateTo(1f, tween(durationMillis = 220, easing = ease))
+            alpha.animateTo(0.42f, tween(durationMillis = 420, easing = ease))
+            alpha.animateTo(1f, tween(durationMillis = 420, easing = ease))
+            alpha.animateTo(0.42f, tween(durationMillis = 420, easing = ease))
+            alpha.animateTo(1f, tween(durationMillis = 420, easing = ease))
+            alpha.animateTo(0f, tween(durationMillis = 580, easing = ease))
+        } else {
+            alpha.animateTo(0f, tween(durationMillis = 180))
+        }
+    }
+    return alpha
 }
 
 @Composable
