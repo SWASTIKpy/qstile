@@ -49,6 +49,20 @@ Grab the latest pre-built APK from the **[Releases](../../releases)** tab — no
 4. **Lock in Recents *(recommended on ColorOS / OxygenOS / Realme UI)*:** Open **Recents**, tap **`⋮`** on the app card, and select **Lock** so ColorOS Athena doesn't force-stop tile bindings when you tap **Clear All**.
 5. Tap **Add** next to each tile in the app to drop them straight into Quick Settings (via `StatusBarManager.requestAddTileService()` on Android 13+).
 
+### ⚠️ Fix: "Blocked by Play Protect" Popup During Install
+
+**Why this popup appears:** Google Play Protect's Enhanced Fraud Protection automatically blocks *any* APK sideloaded from a browser, WhatsApp, or Telegram in India that declares `BIND_NOTIFICATION_LISTENER_SERVICE`. This app uses it strictly as an empty, dormant privilege anchor so the Alert Slider tile can switch Ring / Vibrate / Silent in-place without collapsing the Quick Settings shade. The app is **source-available for full auditing**, uses **zero Accessibility Services** (100% safe with UPI and banking apps), and **never sends any personal data** over the network.
+
+**How to install in 10 seconds:**
+
+- **Method 1 — Temporarily pause Play Protect (fastest):**
+  1. Open **Google Play Store** → tap your **Profile Icon** (top-right) → **Play Protect** → **⚙️ Gear Icon** (top-right).
+  2. Turn **off** *"Scan apps with Play Protect"* temporarily.
+  3. Install the downloaded APK from your file manager or browser.
+  4. Immediately turn **Play Protect back ON** — once installed, Play Protect will not block or remove it.
+- **Method 2 — Install via Obtainium or ADB:**
+  - Installing via **[Obtainium](https://imranr.dev)** (recommended for automatic GitHub updates) or via PC/Mac (`adb install app-release.apk`) bypasses browser-sideload fraud gates automatically.
+
 > **Versioning Note:** Public GitHub release numbers may occasionally skip a version (e.g., jumping from `v1.0.0` to `v1.0.3` or `v1.4.2` to `v1.4.4`). Intermediate builds (`v1.0.1`, `v1.0.2`, etc.) are local hardware test iterations used to catch and patch ColorOS-specific quirks before publishing a stable APK. The internal `versionCode` always increments monotonically, so every public release installs cleanly as an in-place update over previous versions.
 
 ---
