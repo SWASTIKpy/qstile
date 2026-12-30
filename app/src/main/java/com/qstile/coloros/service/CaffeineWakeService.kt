@@ -153,12 +153,13 @@ class CaffeineWakeService : Service() {
 
     private fun ensureNotificationChannel() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
+        nm.deleteNotificationChannel(LEGACY_CHANNEL_ID)
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
 
         val channel = NotificationChannel(
             CHANNEL_ID,
             getString(R.string.caffeine_channel_name),
-            NotificationManager.IMPORTANCE_LOW
+            NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
             description = getString(R.string.caffeine_channel_desc)
             setShowBadge(false)
@@ -190,8 +191,7 @@ class CaffeineWakeService : Service() {
             .setContentText(getString(R.string.caffeine_notif_text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openAppIntent)
@@ -219,7 +219,8 @@ class CaffeineWakeService : Service() {
         const val ACTION_START = "com.qstile.coloros.action.CAFFEINE_START"
         const val ACTION_STOP = "com.qstile.coloros.action.CAFFEINE_STOP"
 
-        private const val CHANNEL_ID = "caffeine_active_channel"
+        private const val LEGACY_CHANNEL_ID = "caffeine_active_channel"
+        private const val CHANNEL_ID = "caffeine_status_v2"
         private const val NOTIFICATION_ID = 1001
         private const val WAKE_LOCK_TAG = "qstile:caffeine_screen_bright"
         private const val REQ_OPEN_APP = 10

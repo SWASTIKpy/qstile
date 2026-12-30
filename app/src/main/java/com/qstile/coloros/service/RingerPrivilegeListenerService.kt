@@ -8,6 +8,11 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.content.ContextCompat
 import com.qstile.coloros.away.AwayTimeTracker
+import com.qstile.coloros.countdown.CountdownWidgetUpdater
+import com.qstile.coloros.photo.PhotoWidgetUpdater
+import com.qstile.coloros.water.WaterWidgetUpdater
+import com.qstile.coloros.widgets.LifeQuoteWidgetUpdater
+import com.qstile.coloros.widgets.YearDotsWidgetUpdater
 
 /**
  * Dormant NotificationListenerService granting AlertSliderTileService the ColorOS 17 privilege
@@ -26,7 +31,14 @@ class RingerPrivilegeListenerService : NotificationListenerService() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> AwayTimeTracker.onScreenOff(context)
-                Intent.ACTION_USER_PRESENT -> AwayTimeTracker.onUserPresent(context)
+                Intent.ACTION_USER_PRESENT -> {
+                    AwayTimeTracker.onUserPresent(context)
+                    PhotoWidgetUpdater.onUserPresent(context)
+                    CountdownWidgetUpdater.refreshAll(context)
+                    WaterWidgetUpdater.refreshAll(context)
+                    YearDotsWidgetUpdater.refreshAll(context)
+                    LifeQuoteWidgetUpdater.onUserPresent(context)
+                }
             }
         }
     }

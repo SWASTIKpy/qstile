@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_quote_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_quote_root_clip"
+    android:clipToOutline="true">
+
+    <!-- Real raster photo rendered edge-to-edge; clipped cleanly by single root outline -->
+    <ImageView
+        android:id="@+id/widget_quote_photo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop" />
+
+    <!-- Cinematic bottom-left -> top-right scrim (0dp corners, clipped by single root outline) -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_quote_scrim"
+        android:clickable="false"
+        android:focusable="false" />
+
+    <!-- Bottom-left anchored container with symmetrical 22dp padding on all sides -->
+    <LinearLayout
+        android:id="@+id/quote_content_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="false"
+        android:focusable="false"
+        android:gravity="bottom|start"
+        android:orientation="vertical"
+        android:paddingStart="22dp"
+        android:paddingTop="22dp"
+        android:paddingEnd="22dp"
+        android:paddingBottom="22dp">
+
+        <!-- Opening serif quote mark anchored tightly above the quote text -->
+        <TextView
+            android:id="@+id/quote_mark"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:fontFamily="serif"
+            android:includeFontPadding="false"
+            android:shadowColor="#D9000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="8"
+            android:text="“"
+            android:textColor="#80FFFFFF"
+            android:textSize="22sp" />
+
+        <!-- Font 1 (Default): Editorial Serif — deterministic length+height sizing keeps short quotes bottom-left -->
+        <TextView
+            android:id="@+id/quote_text_serif"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="serif"
+            android:gravity="start"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="1.22"
+            android:maxLines="8"
+            android:shadowColor="#D9000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="8"
+            android:text="@string/widget_quote_default"
+            android:textColor="#FFF5F5F7"
+            android:textSize="20sp"
+            android:textStyle="italic" />
+
+        <!-- Font 2: Modern Thin -->
+        <TextView
+            android:id="@+id/quote_text_thin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-light"
+            android:gravity="start"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="1.18"
+            android:maxLines="8"
+            android:shadowColor="#D9000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="8"
+            android:textColor="#FFF5F5F7"
+            android:textSize="20sp"
+            android:visibility="gone" />
+
+        <!-- Font 3: Minimal Mono -->
+        <TextView
+            android:id="@+id/quote_text_mono"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:gravity="start"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="1.24"
+            android:maxLines="8"
+            android:shadowColor="#D9000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="8"
+            android:textColor="#FFE5E5EA"
+            android:textSize="16sp"
+            android:visibility="gone" />
+
+        <!-- Font 4: Nothing Dotted (match_parent maps exact buffer width 1:1 to widget dp width) -->
+        <ImageView
+            android:id="@+id/quote_text_dotted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:adjustViewBounds="true"
+            android:contentDescription="@null"
+            android:scaleType="fitStart"
+            android:visibility="gone" />
+
+        <!-- Optional muted attribution (hidden when empty) -->
+        <TextView
+            android:id="@+id/quote_author"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-light"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:shadowColor="#D9000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="8"
+            android:textColor="#B3FFFFFF"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Full-card transparent tap layer to trigger 200ms text dissolve to next quote -->
+    <FrameLayout
+        android:id="@+id/tap_next_quote"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:contentDescription="@string/quote_next_desc" />
+
+    <!-- Borderless 32dp top-right touch target; centered 15dp gear sits cleanly at 18.5dp top/end inset -->
+    <FrameLayout
+        android:id="@+id/btn_quote_settings"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="10dp"
+        android:clickable="true"
+        android:contentDescription="@string/quote_settings_desc">
+
+        <ImageView
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:layout_gravity="center"
+            android:clickable="false"
+            android:contentDescription="@null"
+            android:focusable="false"
+            android:src="@drawable/ic_quote_gear" />
+    </FrameLayout>
+
+</FrameLayout>

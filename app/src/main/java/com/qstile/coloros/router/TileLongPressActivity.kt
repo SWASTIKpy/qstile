@@ -10,7 +10,9 @@ import com.qstile.coloros.core.TileIntents
 import com.qstile.coloros.tiles.AlertSliderTileService
 import com.qstile.coloros.tiles.CaffeineTileService
 import com.qstile.coloros.tiles.ExtraDimTileService
+import com.qstile.coloros.tiles.HourlyChimeTileService
 import com.qstile.coloros.tiles.SoundEqTileService
+import com.qstile.coloros.ui.MainActivity
 
 /**
  * Zero-UI translucent, no-history router intercepting Quick Settings tile long-presses
@@ -44,6 +46,18 @@ class TileLongPressActivity : Activity() {
             ExtraDimTileService::class.java.name,
             CaffeineTileService::class.java.name -> {
                 TileIntents.launchSafely(this, TileIntents.displaySettingsIntent())
+            }
+
+            HourlyChimeTileService::class.java.name -> {
+                val intent = Intent(this, MainActivity::class.java).apply {
+                    putExtra(MainActivity.EXTRA_OPEN_SCREEN, MainActivity.SCREEN_QS_TILES)
+                    addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    )
+                }
+                startActivity(intent)
             }
         }
     }

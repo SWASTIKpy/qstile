@@ -1,26 +1,37 @@
 package com.qstile.coloros.ui
 
 import android.Manifest
+import android.app.Activity
+import android.app.TimePickerDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color as AndroidColor
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
+import androidx.core.content.IntentCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -80,16 +91,33 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.qstile.coloros.AwayTimeActivity
 import com.qstile.coloros.BuildConfig
+import com.qstile.coloros.CountdownConfigActivity
+import com.qstile.coloros.LifeQuoteWidgetsActivity
+import com.qstile.coloros.PomodoroConfigActivity
 import com.qstile.coloros.R
+import com.qstile.coloros.WaterConfigActivity
 import com.qstile.coloros.away.AwayTimeWidgetUpdater
+import com.qstile.coloros.chime.ChimePreviewOutcome
+import com.qstile.coloros.chime.HourlyChimeConfig
+import com.qstile.coloros.chime.HourlyChimeManager
+import com.qstile.coloros.countdown.CountdownWidgetUpdater
+import com.qstile.coloros.photo.PhotoWidgetUpdater
+import com.qstile.coloros.pomodoro.PomodoroWidgetUpdater
+import com.qstile.coloros.water.WaterWidgetUpdater
+import com.qstile.coloros.widgets.LifeQuoteWidgetUpdater
+import com.qstile.coloros.widgets.YearDotsWidgetUpdater
 import com.qstile.coloros.core.PermissionsHelper
 import com.qstile.coloros.core.UpdateChecker
 import com.qstile.coloros.core.UpdateInfo
 import com.qstile.coloros.tiles.AlertSliderTileService
 import com.qstile.coloros.tiles.CaffeineTileService
 import com.qstile.coloros.tiles.ExtraDimTileService
+import com.qstile.coloros.tiles.HourlyChimeTileService
 import com.qstile.coloros.tiles.SoundEqTileService
+import com.qstile.coloros.ui.components.BentoHubCard
+import com.qstile.coloros.ui.components.ColorOsSwitch
 import com.qstile.coloros.ui.components.HeaderStarPill
+import com.qstile.coloros.ui.components.HubSubMenuTopBar
 import com.qstile.coloros.ui.components.SettingsActionRow
 import com.qstile.coloros.ui.components.SettingsDivider
 import com.qstile.coloros.ui.components.SettingsGroupCard
@@ -103,8 +131,11 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
+    private val openScreenRequest = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openScreenRequest.value = intent?.getStringExtra(EXTRA_OPEN_SCREEN)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
@@ -114,9 +145,26 @@ class MainActivity : ComponentActivity() {
         setContent {
             val darkTheme = isSystemInDarkTheme()
             ColorOsSettingsTheme(darkTheme = darkTheme) {
-                QsTileSettingsScreen(activity = this)
+                QsTileSettingsScreen(
+                    activity = this,
+                    requestedScreen = openScreenRequest.value,
+                    onConsumeRequestedScreen = { openScreenRequest.value = null }
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(EXTRA_OPEN_SCREEN)?.let { target ->
+            openScreenRequest.value = target
+        }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_SCREEN = "extra_open_screen"
+        const val SCREEN_QS_TILES = "qs_tiles"
     }
 }
 
@@ -128,15 +176,27 @@ private enum class UpdateCheckUiState {
     AVAILABLE
 }
 
+private enum class HubScreen {
+    HOME,
+    QS_TILES,
+    WIDGETS
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QsTileSettingsScreen(activity: ComponentActivity) {
+private fun QsTileSettingsScreen(
+    activity: ComponentActivity,
+    requestedScreen: String?,
+    onConsumeRequestedScreen: () -> Unit
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val palette = LocalSettingsPalette.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
 
+    var currentScreen by remember { mutableStateOf(HubScreen.HOME) }
+    var chimeConfig by remember { mutableStateOf(HourlyChimeManager.getConfig(context)) }
     var permissions by remember { mutableStateOf(PermissionsHelper.snapshot(context)) }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var checkState by remember { mutableStateOf(UpdateCheckUiState.IDLE) }
@@ -146,6 +206,17 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
     var highlightDndAndShade by remember { mutableStateOf(false) }
 
     val lazyListState = rememberLazyListState()
+
+    LaunchedEffect(requestedScreen) {
+        if (requestedScreen == MainActivity.SCREEN_QS_TILES) {
+            currentScreen = HubScreen.QS_TILES
+            onConsumeRequestedScreen()
+        }
+    }
+
+    BackHandler(enabled = currentScreen != HubScreen.HOME) {
+        currentScreen = HubScreen.HOME
+    }
     val uiPrefs = remember(context) {
         context.getSharedPreferences("ui_prefs", Context.MODE_PRIVATE)
     }
@@ -154,6 +225,21 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
         contract = ActivityResultContracts.RequestPermission()
     ) {
         permissions = PermissionsHelper.snapshot(context)
+    }
+
+    val ringtonePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val pickedUri = result.data?.let { data ->
+                IntentCompat.getParcelableExtra(
+                    data,
+                    RingtoneManager.EXTRA_RINGTONE_PICKED_URI,
+                    Uri::class.java
+                )
+            }
+            chimeConfig = HourlyChimeManager.setSound(context, pickedUri)
+        }
     }
 
     val requestNotificationPermission: () -> Unit = {
@@ -212,11 +298,16 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
         }
     }
 
-    // Refresh permission switches instantaneously when returning from System Settings
+    // Refresh permission switches & Hourly Chime state when returning from System Settings or shade
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 permissions = PermissionsHelper.snapshot(context)
+                val latestChime = HourlyChimeManager.getConfig(context)
+                chimeConfig = latestChime
+                if (latestChime.enabled) {
+                    HourlyChimeManager.scheduleNext(context)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -224,6 +315,7 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
     }
 
     val addText = stringResource(R.string.ui_action_add)
+    val pinText = stringResource(R.string.ui_action_pin)
     val repoUrl = stringResource(R.string.ui_repo_url)
     val visibleUpdate = updateInfo?.takeIf { it.isUpdateAvailable && !it.isDismissed }
 
@@ -238,275 +330,732 @@ private fun QsTileSettingsScreen(activity: ComponentActivity) {
         )
     }
 
-    LazyColumn(
-        state = lazyListState,
+    val slideSpring = spring<IntOffset>(dampingRatio = 0.82f, stiffness = 380f)
+    val fadeSpring = spring<Float>(dampingRatio = 0.82f, stiffness = 380f)
+
+    AnimatedContent(
+        targetState = currentScreen,
+        transitionSpec = {
+            val forward = targetState != HubScreen.HOME
+            val enterSlide = slideInHorizontally(animationSpec = slideSpring) { fullWidth ->
+                if (forward) (fullWidth * 0.28f).toInt() else -(fullWidth * 0.22f).toInt()
+            } + fadeIn(animationSpec = fadeSpring)
+            val exitSlide = slideOutHorizontally(animationSpec = slideSpring) { fullWidth ->
+                if (forward) -(fullWidth * 0.18f).toInt() else (fullWidth * 0.24f).toInt()
+            } + fadeOut(animationSpec = fadeSpring)
+            enterSlide togetherWith exitSlide
+        },
+        label = "hub_screen_transition",
         modifier = Modifier
             .fillMaxSize()
             .background(palette.background)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // Header bar: clean "QS Tiles" title + "Star the project" pill
-        item(key = "header") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 4.dp, top = 6.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(R.string.ui_header_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = palette.textPrimary
-                )
-                HeaderStarPill(
-                    label = stringResource(R.string.ui_star_repo),
-                    onClick = {
-                        try {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, Uri.parse(repoUrl))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    ) { screen ->
+        when (screen) {
+            HubScreen.HOME -> {
+                LazyColumn(
+                    state = lazyListState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Header bar: clean hub title + elastic "Star the project" pill
+                    item(key = "header") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 4.dp, top = 6.dp, bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = palette.textPrimary
                             )
-                        } catch (_: ActivityNotFoundException) {
-                            // No browser installed
-                        }
-                    }
-                )
-            }
-        }
-
-        // Animated In-App Update Notification Banner (visible only when a newer release exists)
-        item(key = "update_banner") {
-            AnimatedVisibility(
-                visible = visibleUpdate != null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                if (visibleUpdate != null) {
-                    UpdateNotificationBanner(
-                        info = visibleUpdate,
-                        onCardClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            showNotesSheet = true
-                        },
-                        onUpdateClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            UpdateChecker.openDownload(context, visibleUpdate.downloadUrl)
-                        }
-                    )
-                }
-            }
-        }
-
-        // Group 1 — Permissions
-        item(key = "permissions_group") {
-            SettingsGroupCard {
-                SettingsToggleRow(
-                    title = stringResource(R.string.ui_perm_dnd_title),
-                    subtitle = stringResource(R.string.ui_perm_dnd_desc),
-                    checked = permissions.dndPolicyGranted,
-                    highlighted = highlightDndAndShade,
-                    highlightColor = palette.accentBlue,
-                    highlightShape = RoundedCornerShape(
-                        topStart = 20.dp,
-                        topEnd = 20.dp,
-                        bottomStart = 4.dp,
-                        bottomEnd = 4.dp
-                    ),
-                    onClick = { PermissionsHelper.openDndPolicySettings(context) }
-                )
-                SettingsDivider()
-                SettingsToggleRow(
-                    title = stringResource(R.string.ui_perm_listener_title),
-                    subtitle = stringResource(R.string.ui_perm_listener_desc),
-                    checked = permissions.notificationListenerGranted,
-                    highlighted = highlightDndAndShade,
-                    highlightColor = palette.accentBlue,
-                    highlightShape = RoundedCornerShape(4.dp),
-                    onClick = {
-                        if (!permissions.notificationListenerGranted) {
-                            showRestrictedSettingsSheet = true
-                        } else {
-                            PermissionsHelper.openNotificationListenerSettings(context)
-                        }
-                    }
-                )
-                SettingsDivider()
-                SettingsStatusPermissionRow(
-                    title = stringResource(R.string.ui_perm_notifications_title),
-                    subtitle = stringResource(R.string.ui_perm_notifications_desc),
-                    granted = permissions.notificationsGranted,
-                    allowedText = stringResource(R.string.ui_perm_status_allowed),
-                    requiredText = stringResource(R.string.ui_perm_status_required),
-                    highlighted = highlightNotifications,
-                    highlightColor = Color(0xFFFF2A3C),
-                    highlightShape = RoundedCornerShape(4.dp),
-                    onClick = requestNotificationPermission
-                )
-                SettingsDivider()
-                SettingsToggleRow(
-                    title = stringResource(R.string.ui_perm_battery_title),
-                    subtitle = stringResource(R.string.ui_perm_battery_desc),
-                    checked = permissions.batteryUnrestricted,
-                    onClick = { PermissionsHelper.openBatteryOptimizationSettings(context) }
-                )
-            }
-        }
-
-        // Group 2 — Quick Settings Tiles
-        item(key = "tiles_group") {
-            SettingsGroupCard {
-                SettingsActionRow(
-                    title = stringResource(R.string.tile_alert_slider_label),
-                    subtitle = stringResource(R.string.ui_tile_alert_desc),
-                    trailingText = addText,
-                    onClick = {
-                        PermissionsHelper.requestAddTile(
-                            activity = activity,
-                            tileClass = AlertSliderTileService::class.java,
-                            labelRes = R.string.tile_alert_slider_label,
-                            iconRes = R.drawable.ic_ring
-                        )
-                        if (!permissions.dndPolicyGranted || !permissions.notificationListenerGranted) {
-                            highlightDndAndShade = true
-                            scope.launch { lazyListState.animateScrollToItem(0) }
-                        }
-                    }
-                )
-                SettingsDivider()
-                SettingsActionRow(
-                    title = stringResource(R.string.tile_extra_dim_label),
-                    subtitle = stringResource(R.string.ui_tile_extra_dim_desc),
-                    trailingText = addText,
-                    onClick = {
-                        PermissionsHelper.requestAddTile(
-                            activity = activity,
-                            tileClass = ExtraDimTileService::class.java,
-                            labelRes = R.string.tile_extra_dim_label,
-                            iconRes = R.drawable.ic_extra_dim
-                        )
-                    }
-                )
-                SettingsDivider()
-                SettingsActionRow(
-                    title = stringResource(R.string.tile_caffeine_label),
-                    subtitle = stringResource(R.string.ui_tile_caffeine_desc),
-                    trailingText = addText,
-                    onClick = {
-                        PermissionsHelper.requestAddTile(
-                            activity = activity,
-                            tileClass = CaffeineTileService::class.java,
-                            labelRes = R.string.tile_caffeine_label,
-                            iconRes = R.drawable.ic_caffeine
-                        )
-                        if (!permissions.notificationsGranted) {
-                            highlightNotifications = true
-                            scope.launch { lazyListState.animateScrollToItem(0) }
-                            requestNotificationPermission()
-                        }
-                    }
-                )
-                SettingsDivider()
-                SettingsActionRow(
-                    title = stringResource(R.string.tile_sound_eq_label),
-                    subtitle = stringResource(R.string.ui_tile_sound_eq_desc),
-                    trailingText = addText,
-                    onClick = {
-                        PermissionsHelper.requestAddTile(
-                            activity = activity,
-                            tileClass = SoundEqTileService::class.java,
-                            labelRes = R.string.tile_sound_eq_label,
-                            iconRes = R.drawable.ic_sound_eq
-                        )
-                    }
-                )
-            }
-        }
-
-        // Group 3 — Away Time Tracker & Widgets
-        item(key = "away_time_group") {
-            SettingsGroupCard {
-                SettingsActionRow(
-                    title = stringResource(R.string.away_row_open_title),
-                    subtitle = stringResource(R.string.away_row_open_desc),
-                    trailingText = stringResource(R.string.away_row_open_action),
-                    onClick = {
-                        context.startActivity(Intent(context, AwayTimeActivity::class.java))
-                    }
-                )
-                SettingsDivider()
-                SettingsActionRow(
-                    title = stringResource(R.string.away_row_pin_daily_title),
-                    subtitle = stringResource(R.string.away_row_pin_daily_desc),
-                    trailingText = addText,
-                    onClick = {
-                        if (!AwayTimeWidgetUpdater.requestPinDailyWidget(context)) {
-                            Toast.makeText(
-                                context,
-                                R.string.toast_widget_pin_unavailable,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    }
-                )
-                SettingsDivider()
-                SettingsActionRow(
-                    title = stringResource(R.string.away_row_pin_weekly_title),
-                    subtitle = stringResource(R.string.away_row_pin_weekly_desc),
-                    trailingText = addText,
-                    onClick = {
-                        if (!AwayTimeWidgetUpdater.requestPinWeeklyWidget(context)) {
-                            Toast.makeText(
-                                context,
-                                R.string.toast_widget_pin_unavailable,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    }
-                )
-            }
-        }
-
-        // Footer pair — Version & Updates grouped directly above Recents lock tip
-        item(key = "footer_group") {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SettingsGroupCard {
-                    VersionCheckRow(
-                        title = stringResource(R.string.update_row_version),
-                        trailingText = versionTrailingText,
-                        onClick = {
-                            if (checkState == UpdateCheckUiState.CHECKING) return@VersionCheckRow
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            checkState = UpdateCheckUiState.CHECKING
-                            scope.launch {
-                                val result = UpdateChecker.check(context, force = true)
-                                if (result == null) {
-                                    checkState = UpdateCheckUiState.FAILED
-                                } else {
-                                    updateInfo = result
-                                    checkState = if (result.isUpdateAvailable) {
-                                        UpdateCheckUiState.AVAILABLE
-                                    } else {
-                                        UpdateCheckUiState.UP_TO_DATE
+                            HeaderStarPill(
+                                label = stringResource(R.string.ui_star_repo),
+                                onClick = {
+                                    try {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(repoUrl))
+                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    } catch (_: ActivityNotFoundException) {
+                                        // No browser installed
                                     }
                                 }
+                            )
+                        }
+                    }
+
+                    // Animated In-App Update Notification Banner (visible only when a newer release exists)
+                    item(key = "update_banner") {
+                        AnimatedVisibility(
+                            visible = visibleUpdate != null,
+                            enter = fadeIn() + expandVertically(),
+                            exit = fadeOut() + shrinkVertically()
+                        ) {
+                            if (visibleUpdate != null) {
+                                UpdateNotificationBanner(
+                                    info = visibleUpdate,
+                                    onCardClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        showNotesSheet = true
+                                    },
+                                    onUpdateClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        UpdateChecker.openDownload(context, visibleUpdate.downloadUrl)
+                                    }
+                                )
                             }
                         }
-                    )
-                }
+                    }
 
-                SettingsHighlightTipCard(
-                    title = stringResource(R.string.ui_recents_tip_title),
-                    subtitle = stringResource(R.string.ui_recents_tip_desc)
-                )
+                    // Card 1 — Permissions
+                    item(key = "permissions_group") {
+                        SettingsGroupCard {
+                            SettingsToggleRow(
+                                title = stringResource(R.string.ui_perm_dnd_title),
+                                subtitle = stringResource(R.string.ui_perm_dnd_desc),
+                                checked = permissions.dndPolicyGranted,
+                                highlighted = highlightDndAndShade,
+                                highlightColor = palette.accentBlue,
+                                highlightShape = RoundedCornerShape(
+                                    topStart = 20.dp,
+                                    topEnd = 20.dp,
+                                    bottomStart = 4.dp,
+                                    bottomEnd = 4.dp
+                                ),
+                                onClick = { PermissionsHelper.openDndPolicySettings(context) }
+                            )
+                            SettingsDivider()
+                            SettingsToggleRow(
+                                title = stringResource(R.string.ui_perm_listener_title),
+                                subtitle = stringResource(R.string.ui_perm_listener_desc),
+                                checked = permissions.notificationListenerGranted,
+                                highlighted = highlightDndAndShade,
+                                highlightColor = palette.accentBlue,
+                                highlightShape = RoundedCornerShape(4.dp),
+                                onClick = {
+                                    if (!permissions.notificationListenerGranted) {
+                                        showRestrictedSettingsSheet = true
+                                    } else {
+                                        PermissionsHelper.openNotificationListenerSettings(context)
+                                    }
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsStatusPermissionRow(
+                                title = stringResource(R.string.ui_perm_notifications_title),
+                                subtitle = stringResource(R.string.ui_perm_notifications_desc),
+                                granted = permissions.notificationsGranted,
+                                allowedText = stringResource(R.string.ui_perm_status_allowed),
+                                requiredText = stringResource(R.string.ui_perm_status_required),
+                                highlighted = highlightNotifications,
+                                highlightColor = Color(0xFFFF2A3C),
+                                highlightShape = RoundedCornerShape(4.dp),
+                                onClick = requestNotificationPermission
+                            )
+                            SettingsDivider()
+                            SettingsToggleRow(
+                                title = stringResource(R.string.ui_perm_battery_title),
+                                subtitle = stringResource(R.string.ui_perm_battery_desc),
+                                checked = permissions.batteryUnrestricted,
+                                onClick = { PermissionsHelper.openBatteryOptimizationSettings(context) }
+                            )
+                        }
+                    }
+
+                    // 2-Column Split Squircle Bento Hub
+                    item(key = "bento_hub") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            BentoHubCard(
+                                title = stringResource(R.string.hub_qs_tiles_title),
+                                subtitle = stringResource(R.string.hub_qs_tiles_subtitle),
+                                iconRes = R.drawable.ic_qs_grid,
+                                iconTint = Color.Unspecified,
+                                onClick = { currentScreen = HubScreen.QS_TILES },
+                                modifier = Modifier.weight(1f)
+                            )
+                            BentoHubCard(
+                                title = stringResource(R.string.hub_widgets_title),
+                                subtitle = stringResource(R.string.hub_widgets_subtitle),
+                                iconRes = R.drawable.ic_brand_of_sacrifice,
+                                iconTint = Color.Unspecified,
+                                onClick = { currentScreen = HubScreen.WIDGETS },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    // Footer pair — Version & Updates grouped directly above Recents lock tip
+                    item(key = "footer_group") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SettingsGroupCard {
+                                VersionCheckRow(
+                                    title = stringResource(R.string.update_row_version),
+                                    trailingText = versionTrailingText,
+                                    onClick = {
+                                        if (checkState == UpdateCheckUiState.CHECKING) return@VersionCheckRow
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        checkState = UpdateCheckUiState.CHECKING
+                                        scope.launch {
+                                            val result = UpdateChecker.check(context, force = true)
+                                            if (result == null) {
+                                                checkState = UpdateCheckUiState.FAILED
+                                            } else {
+                                                updateInfo = result
+                                                checkState = if (result.isUpdateAvailable) {
+                                                    UpdateCheckUiState.AVAILABLE
+                                                } else {
+                                                    UpdateCheckUiState.UP_TO_DATE
+                                                }
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+
+                            SettingsHighlightTipCard(
+                                title = stringResource(R.string.ui_recents_tip_title),
+                                subtitle = stringResource(R.string.ui_recents_tip_desc)
+                            )
+                        }
+                    }
+                }
+            }
+
+            HubScreen.QS_TILES -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item(key = "qs_header") {
+                        HubSubMenuTopBar(
+                            title = stringResource(R.string.hub_qs_tiles_title),
+                            onBack = { currentScreen = HubScreen.HOME }
+                        )
+                    }
+
+                    item(key = "tiles_group") {
+                        SettingsGroupCard {
+                            SettingsActionRow(
+                                title = stringResource(R.string.tile_alert_slider_label),
+                                subtitle = stringResource(R.string.ui_tile_alert_desc),
+                                trailingText = addText,
+                                onClick = {
+                                    PermissionsHelper.requestAddTile(
+                                        activity = activity,
+                                        tileClass = AlertSliderTileService::class.java,
+                                        labelRes = R.string.tile_alert_slider_label,
+                                        iconRes = R.drawable.ic_ring
+                                    )
+                                    if (!permissions.dndPolicyGranted || !permissions.notificationListenerGranted) {
+                                        currentScreen = HubScreen.HOME
+                                        highlightDndAndShade = true
+                                        scope.launch {
+                                            delay(60L)
+                                            lazyListState.animateScrollToItem(0)
+                                        }
+                                    }
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.tile_extra_dim_label),
+                                subtitle = stringResource(R.string.ui_tile_extra_dim_desc),
+                                trailingText = addText,
+                                onClick = {
+                                    PermissionsHelper.requestAddTile(
+                                        activity = activity,
+                                        tileClass = ExtraDimTileService::class.java,
+                                        labelRes = R.string.tile_extra_dim_label,
+                                        iconRes = R.drawable.ic_extra_dim
+                                    )
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.tile_caffeine_label),
+                                subtitle = stringResource(R.string.ui_tile_caffeine_desc),
+                                trailingText = addText,
+                                onClick = {
+                                    PermissionsHelper.requestAddTile(
+                                        activity = activity,
+                                        tileClass = CaffeineTileService::class.java,
+                                        labelRes = R.string.tile_caffeine_label,
+                                        iconRes = R.drawable.ic_caffeine
+                                    )
+                                    if (!permissions.notificationsGranted) {
+                                        currentScreen = HubScreen.HOME
+                                        highlightNotifications = true
+                                        scope.launch {
+                                            delay(60L)
+                                            lazyListState.animateScrollToItem(0)
+                                        }
+                                        requestNotificationPermission()
+                                    }
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.tile_sound_eq_label),
+                                subtitle = stringResource(R.string.ui_tile_sound_eq_desc),
+                                trailingText = addText,
+                                onClick = {
+                                    PermissionsHelper.requestAddTile(
+                                        activity = activity,
+                                        tileClass = SoundEqTileService::class.java,
+                                        labelRes = R.string.tile_sound_eq_label,
+                                        iconRes = R.drawable.ic_sound_eq
+                                    )
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.tile_hourly_chime_label),
+                                subtitle = stringResource(R.string.ui_tile_chime_desc),
+                                trailingText = addText,
+                                onClick = {
+                                    PermissionsHelper.requestAddTile(
+                                        activity = activity,
+                                        tileClass = HourlyChimeTileService::class.java,
+                                        labelRes = R.string.tile_hourly_chime_label,
+                                        iconRes = R.drawable.ic_tile_chime
+                                    )
+                                }
+                            )
+                        }
+                    }
+
+                    item(key = "hourly_chime_header") {
+                        Text(
+                            text = stringResource(R.string.chime_section_title),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSecondary,
+                            modifier = Modifier.padding(start = 12.dp, top = 6.dp)
+                        )
+                    }
+
+                    item(key = "hourly_chime_settings") {
+                        HourlyChimeSettingsCard(
+                            config = chimeConfig,
+                            onToggleEnabled = {
+                                chimeConfig = HourlyChimeManager.setEnabled(context, !chimeConfig.enabled)
+                            },
+                            onTestClick = {
+                                when (HourlyChimeManager.playPreview(context)) {
+                                    ChimePreviewOutcome.SILENT_NOTIF_ONLY -> {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.chime_preview_muted_toast,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                    ChimePreviewOutcome.VIBRATE_PULSE_ONLY -> {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.chime_preview_pulse_toast,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                    ChimePreviewOutcome.PLAYED_NORMAL -> Unit
+                                }
+                            },
+                            onPickSound = {
+                                val existingUri = chimeConfig.soundUri
+                                    .takeIf { it.isNotBlank() }
+                                    ?.let { Uri.parse(it) }
+                                val pickerIntent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                                    putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
+                                    putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                                    putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+                                    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, context.getString(R.string.chime_sound_title))
+                                    putExtra(
+                                        RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,
+                                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                                    )
+                                    putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existingUri)
+                                }
+                                try {
+                                    ringtonePickerLauncher.launch(pickerIntent)
+                                } catch (_: ActivityNotFoundException) {
+                                    Toast.makeText(
+                                        context,
+                                        R.string.toast_no_settings_target,
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            },
+                            onToggleRespectSilentVibrate = {
+                                chimeConfig = HourlyChimeManager.setRespectSilentVibrate(
+                                    context,
+                                    !chimeConfig.respectSilentVibrate
+                                )
+                            },
+                            onTogglePulseOnVibrate = {
+                                chimeConfig = HourlyChimeManager.setPulseOnVibrate(
+                                    context,
+                                    !chimeConfig.pulseOnVibrate
+                                )
+                            },
+                            onToggleQuietHours = {
+                                chimeConfig = HourlyChimeManager.setQuietHoursEnabled(
+                                    context,
+                                    !chimeConfig.quietHoursEnabled
+                                )
+                            },
+                            onPickQuietStart = {
+                                val startH = chimeConfig.quietStartMinutes / 60
+                                val startM = chimeConfig.quietStartMinutes % 60
+                                TimePickerDialog(
+                                    context,
+                                    { _, hour, minute ->
+                                        chimeConfig = HourlyChimeManager.setQuietHoursRange(
+                                            context,
+                                            hour * 60 + minute,
+                                            chimeConfig.quietEndMinutes
+                                        )
+                                    },
+                                    startH,
+                                    startM,
+                                    true
+                                ).show()
+                            },
+                            onPickQuietEnd = {
+                                val endH = chimeConfig.quietEndMinutes / 60
+                                val endM = chimeConfig.quietEndMinutes % 60
+                                TimePickerDialog(
+                                    context,
+                                    { _, hour, minute ->
+                                        chimeConfig = HourlyChimeManager.setQuietHoursRange(
+                                            context,
+                                            chimeConfig.quietStartMinutes,
+                                            hour * 60 + minute
+                                        )
+                                    },
+                                    endH,
+                                    endM,
+                                    true
+                                ).show()
+                            }
+                        )
+                    }
+                }
+            }
+
+            HubScreen.WIDGETS -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item(key = "widgets_header") {
+                        HubSubMenuTopBar(
+                            title = stringResource(R.string.hub_widgets_title),
+                            onBack = { currentScreen = HubScreen.HOME }
+                        )
+                    }
+
+                    // Group 1 — Away Time Card
+                    item(key = "away_header") {
+                        Text(
+                            text = stringResource(R.string.hub_away_section),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSecondary,
+                            modifier = Modifier.padding(start = 12.dp, top = 2.dp)
+                        )
+                    }
+
+                    item(key = "away_time_group") {
+                        SettingsGroupCard {
+                            SettingsActionRow(
+                                title = stringResource(R.string.away_row_open_title),
+                                subtitle = stringResource(R.string.hub_away_row_desc),
+                                trailingText = stringResource(R.string.away_row_open_action),
+                                onClick = {
+                                    context.startActivity(Intent(context, AwayTimeActivity::class.java))
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_away_daily_title),
+                                subtitle = stringResource(R.string.away_row_pin_daily_desc),
+                                trailingText = pinText,
+                                onClick = {
+                                    if (!AwayTimeWidgetUpdater.requestPinDailyWidget(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.toast_widget_pin_unavailable,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_away_weekly_title),
+                                subtitle = stringResource(R.string.away_row_pin_weekly_desc),
+                                trailingText = pinText,
+                                onClick = {
+                                    if (!AwayTimeWidgetUpdater.requestPinWeeklyWidget(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.toast_widget_pin_unavailable,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    // Group 2 — Life & Quote Widgets Card
+                    item(key = "life_header") {
+                        Text(
+                            text = stringResource(R.string.hub_life_section),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSecondary,
+                            modifier = Modifier.padding(start = 12.dp, top = 6.dp)
+                        )
+                    }
+
+                    item(key = "life_quote_widgets_group") {
+                        SettingsGroupCard {
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_life_config_title),
+                                subtitle = stringResource(R.string.hub_life_config_desc),
+                                trailingText = stringResource(R.string.away_row_open_action),
+                                onClick = {
+                                    context.startActivity(Intent(context, LifeQuoteWidgetsActivity::class.java))
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_life_ttl_title),
+                                subtitle = stringResource(R.string.life_widgets_pin_ttl_desc),
+                                trailingText = pinText,
+                                onClick = {
+                                    if (!LifeQuoteWidgetUpdater.requestPinTimeToLive(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.toast_widget_pin_unavailable,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_life_ttd_title),
+                                subtitle = stringResource(R.string.life_widgets_pin_ttd_desc),
+                                trailingText = pinText,
+                                onClick = {
+                                    if (!LifeQuoteWidgetUpdater.requestPinTimeToDie(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.toast_widget_pin_unavailable,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_life_quote_title),
+                                subtitle = stringResource(R.string.life_widgets_pin_quote_desc),
+                                trailingText = pinText,
+                                onClick = {
+                                    if (!LifeQuoteWidgetUpdater.requestPinQuote(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.toast_widget_pin_unavailable,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_life_progress_title),
+                                subtitle = stringResource(R.string.life_widgets_pin_progress_desc),
+                                trailingText = pinText,
+                                onClick = {
+                                    if (!LifeQuoteWidgetUpdater.requestPinLifeProgress(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.toast_widget_pin_unavailable,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_year_dots_title),
+                                subtitle = stringResource(R.string.hub_year_dots_desc),
+                                trailingText = pinText,
+                                onClick = {
+                                    if (!YearDotsWidgetUpdater.requestPin(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.toast_widget_pin_unavailable,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    // Group 3 — Photo Widgets Card
+                    item(key = "photo_header") {
+                        Text(
+                            text = stringResource(R.string.hub_photo_section),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSecondary,
+                            modifier = Modifier.padding(start = 12.dp, top = 6.dp)
+                        )
+                    }
+
+                    item(key = "photo_widgets_group") {
+                        SettingsGroupCard {
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_photo_squircle_title),
+                                subtitle = stringResource(R.string.hub_photo_squircle_desc),
+                                trailingText = pinText,
+                                onClick = {
+                                    if (!PhotoWidgetUpdater.requestPinSquircle(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.toast_widget_pin_unavailable,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_photo_circle_title),
+                                subtitle = stringResource(R.string.hub_photo_circle_desc),
+                                trailingText = pinText,
+                                onClick = {
+                                    if (!PhotoWidgetUpdater.requestPinCircle(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.toast_widget_pin_unavailable,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                        }
+                    }
+
+                    // Group 4 — Countdown & Hydration Widgets
+                    item(key = "countdown_water_header") {
+                        Text(
+                            text = stringResource(R.string.hub_countdown_water_section),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSecondary,
+                            modifier = Modifier.padding(start = 12.dp, top = 6.dp)
+                        )
+                    }
+
+                    item(key = "countdown_water_group") {
+                        SettingsGroupCard {
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_countdown_config_title),
+                                subtitle = stringResource(R.string.hub_countdown_config_desc),
+                                trailingText = stringResource(R.string.away_row_open_action),
+                                onClick = {
+                                    context.startActivity(Intent(context, CountdownConfigActivity::class.java))
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_countdown_pin_title),
+                                subtitle = stringResource(R.string.hub_countdown_pin_desc),
+                                trailingText = pinText,
+                                onClick = {
+                                    if (!CountdownWidgetUpdater.requestPin(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.toast_widget_pin_unavailable,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_water_config_title),
+                                subtitle = stringResource(R.string.hub_water_config_desc),
+                                trailingText = stringResource(R.string.away_row_open_action),
+                                onClick = {
+                                    context.startActivity(Intent(context, WaterConfigActivity::class.java))
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_water_pin_title),
+                                subtitle = stringResource(R.string.hub_water_pin_desc),
+                                trailingText = pinText,
+                                onClick = {
+                                    if (!WaterWidgetUpdater.requestPin(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.toast_widget_pin_unavailable,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_pomo_config_title),
+                                subtitle = stringResource(R.string.hub_pomo_config_desc),
+                                trailingText = stringResource(R.string.away_row_open_action),
+                                onClick = {
+                                    context.startActivity(Intent(context, PomodoroConfigActivity::class.java))
+                                }
+                            )
+                            SettingsDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.hub_pomo_pin_title),
+                                subtitle = stringResource(R.string.hub_pomo_pin_desc),
+                                trailingText = pinText,
+                                onClick = {
+                                    if (!PomodoroWidgetUpdater.requestPin(context)) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.toast_widget_pin_unavailable,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -840,5 +1389,223 @@ private fun VersionCheckRow(
                 modifier = Modifier.size(16.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun HourlyChimeSettingsCard(
+    config: HourlyChimeConfig,
+    onToggleEnabled: () -> Unit,
+    onTestClick: () -> Unit,
+    onPickSound: () -> Unit,
+    onToggleRespectSilentVibrate: () -> Unit,
+    onTogglePulseOnVibrate: () -> Unit,
+    onToggleQuietHours: () -> Unit,
+    onPickQuietStart: () -> Unit,
+    onPickQuietEnd: () -> Unit
+) {
+    val palette = LocalSettingsPalette.current
+    val haptics = LocalHapticFeedback.current
+    val pillBg = if (palette.isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
+
+    val subtitle = if (config.enabled) {
+        stringResource(R.string.chime_subtitle_on, HourlyChimeManager.getNextHourLabel())
+    } else {
+        stringResource(R.string.chime_row_desc)
+    }
+
+    SettingsGroupCard {
+        // Row 1: Master toggle + trailing "Test ›" pill button
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = ripple(color = palette.rowRipple)
+                ) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onToggleEnabled()
+                }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.tile_hourly_chime_label),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = palette.textPrimary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textSecondary
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(pillBg)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = ripple(color = palette.rowRipple)
+                    ) {
+                        onTestClick()
+                    }
+                    .padding(horizontal = 11.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.chime_test_action),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    color = palette.textPrimary
+                )
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = palette.textSecondary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            ColorOsSwitch(checked = config.enabled)
+        }
+
+        SettingsDivider()
+
+        // Row 2: Native System Ringtone Picker
+        SettingsActionRow(
+            title = stringResource(R.string.chime_sound_title),
+            subtitle = stringResource(R.string.chime_sound_desc),
+            trailingText = config.soundTitle,
+            onClick = onPickSound
+        )
+
+        SettingsDivider()
+
+        // Row 3: Respect Vibrate & Silent toggle (default ON)
+        SettingsToggleRow(
+            title = stringResource(R.string.chime_respect_ringer_title),
+            subtitle = stringResource(R.string.chime_respect_ringer_desc),
+            checked = config.respectSilentVibrate,
+            onClick = onToggleRespectSilentVibrate
+        )
+
+        if (config.respectSilentVibrate) {
+            SettingsDivider()
+            SettingsToggleRow(
+                title = stringResource(R.string.chime_pulse_vibrate_title),
+                subtitle = stringResource(R.string.chime_pulse_vibrate_desc),
+                checked = config.pulseOnVibrate,
+                onClick = onTogglePulseOnVibrate
+            )
+        }
+
+        SettingsDivider()
+
+        // Row 4: Quiet hours toggle + interactive start/end #2C2C2E time pills
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = ripple(color = palette.rowRipple)
+                ) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onToggleQuietHours()
+                }
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.chime_quiet_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = palette.textPrimary
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.chime_quiet_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.textSecondary
+                    )
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                ColorOsSwitch(checked = config.quietHoursEnabled)
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TimeRangePill(
+                    label = HourlyChimeManager.formatMinutes(config.quietStartMinutes),
+                    enabled = config.quietHoursEnabled,
+                    pillBg = pillBg,
+                    onClick = onPickQuietStart
+                )
+                Text(
+                    text = "→",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textSecondary
+                )
+                TimeRangePill(
+                    label = HourlyChimeManager.formatMinutes(config.quietEndMinutes),
+                    enabled = config.quietHoursEnabled,
+                    pillBg = pillBg,
+                    onClick = onPickQuietEnd
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeRangePill(
+    label: String,
+    enabled: Boolean,
+    pillBg: Color,
+    onClick: () -> Unit
+) {
+    val palette = LocalSettingsPalette.current
+    val haptics = LocalHapticFeedback.current
+    val textColor = if (enabled) palette.textPrimary else palette.textSecondary.copy(alpha = 0.6f)
+
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(pillBg.copy(alpha = if (enabled) 1f else 0.5f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(color = palette.rowRipple)
+            ) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = FontWeight.Medium,
+                fontFeatureSettings = "tnum"
+            ),
+            color = textColor
+        )
     }
 }

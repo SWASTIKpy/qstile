@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_countdown_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_countdown_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/countdown_widget_desc"
+        android:scaleType="fitCenter" />
+
+    <!-- Transparent weighted tap hotspots matching the drawn top-right gear icon -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:weightSum="100">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="24"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <FrameLayout
+                android:id="@+id/btn_countdown_flip_top"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="68" />
+
+            <FrameLayout
+                android:id="@+id/btn_countdown_settings"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="32"
+                android:contentDescription="@string/countdown_settings_desc" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/btn_countdown_flip_body"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="76" />
+    </LinearLayout>
+
+</FrameLayout>

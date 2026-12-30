@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Subtle 1dp inner border rgba(255, 255, 255, 0.08) -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#14FFFFFF" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <!-- Diagonal deep slate-navy (#1B2A42) -> near-black (#0D0F15) -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:endColor="#FF0D0F15"
+                android:startColor="#FF1B2A42"
+                android:type="linear" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+    <!-- Soft crimson ambient corner bleed rgba(210, 30, 55, 0.16) matching Away Time -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.90"
+                android:centerY="0.88"
+                android:endColor="#00000000"
+                android:gradientRadius="128dp"
+                android:startColor="#29D21E37"
+                android:type="radial" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+</layer-list>

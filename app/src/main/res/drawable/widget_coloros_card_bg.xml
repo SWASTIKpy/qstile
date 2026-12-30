@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Subtle top-lit 0.8dp specular border -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="#FF232326"
+                android:startColor="#FF35363C"
+                android:type="linear" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <!-- Flat ColorOS 17 dark glass #1C1C1E surface -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:endColor="#FF161618"
+                android:startColor="#FF1F2024"
+                android:type="linear" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+</layer-list>

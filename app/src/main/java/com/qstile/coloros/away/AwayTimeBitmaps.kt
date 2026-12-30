@@ -11,6 +11,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import com.qstile.coloros.widgets.WidgetSizeHelper
 import kotlin.math.max
 
 /**
@@ -43,18 +44,25 @@ object AwayTimeBitmaps {
         widthDp: Float = 280f,
         heightDp: Float = 72f
     ): Bitmap {
-        val density = context.resources.displayMetrics.density
-        val width = max(140, (widthDp * density).toInt())
-        val height = max(56, (heightDp * density).toInt())
+        val spec = WidgetSizeHelper.toBitmapSpec(
+            context = context,
+            widthDp = widthDp,
+            heightDp = heightDp,
+            minWidthDp = 120f,
+            minHeightDp = 48f
+        )
+        val u = spec.unitPx
+        val width = spec.widthPx
+        val height = spec.heightPx
 
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        val padH = 1f * density
-        val barTop = 2f * density
-        val barHeight = 32f * density
+        val padH = 1f * u
+        val barTop = 2f * u
+        val barHeight = (height * 0.48f).coerceIn(22f * u, 36f * u)
         val barBottom = barTop + barHeight
-        val outerRadius = 9f * density
+        val outerRadius = 9f * u
 
         val trackRect = RectF(padH, barTop, width - padH, barBottom)
         val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -67,7 +75,7 @@ object AwayTimeBitmaps {
         val trackBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_TRACK_BORDER
             style = Paint.Style.STROKE
-            strokeWidth = 0.8f * density
+            strokeWidth = 0.8f * u
         }
         canvas.drawRoundRect(trackRect, outerRadius, outerRadius, trackBorderPaint)
 
@@ -89,8 +97,8 @@ object AwayTimeBitmaps {
         }
 
         val trackWidth = trackRect.width()
-        val segRadius = 4f * density
-        val minSegWidth = 2.6f * density
+        val segRadius = 4f * u
+        val minSegWidth = 2.6f * u
 
         canvas.save()
         canvas.clipPath(clipPath)
@@ -114,13 +122,13 @@ object AwayTimeBitmaps {
         canvas.restore()
 
         // Crisp white vertical progress needle aligned to today's actual Away Time ratio
-        val needleStroke = 1.6f * density
+        val needleStroke = 1.6f * u
         val halfStroke = needleStroke / 2f
         val needleProgress = needleProgressRatio.coerceIn(0f, 1f)
         val indX = (padH + trackWidth * needleProgress)
             .coerceIn(padH + halfStroke, (trackRect.right - halfStroke).coerceAtLeast(padH + halfStroke))
-        val indTop = barBottom + 9f * density
-        val indBottom = (height - 2f * density).coerceAtLeast(indTop + 14f * density)
+        val indTop = barBottom + 8f * u
+        val indBottom = (height - 2f * u).coerceAtLeast(indTop + 12f * u)
         val indicatorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_WHITE
             strokeWidth = needleStroke
@@ -137,27 +145,34 @@ object AwayTimeBitmaps {
         widthDp: Float = 280f,
         heightDp: Float = 132f
     ): Bitmap {
-        val density = context.resources.displayMetrics.density
-        val width = max(160, (widthDp * density).toInt())
-        val height = max(90, (heightDp * density).toInt())
+        val spec = WidgetSizeHelper.toBitmapSpec(
+            context = context,
+            widthDp = widthDp,
+            heightDp = heightDp,
+            minWidthDp = 140f,
+            minHeightDp = 72f
+        )
+        val u = spec.unitPx
+        val width = spec.widthPx
+        val height = spec.heightPx
 
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
         if (days.isEmpty()) return bitmap
 
-        val topPad = 10f * density
-        val labelSpace = 22f * density
+        val topPad = 10f * u
+        val labelSpace = 22f * u
         val plotBottom = height - labelSpace
         val plotHeight = max(1f, plotBottom - topPad)
-        val sidePad = 18f * density
+        val sidePad = 18f * u
         val stepX = if (days.size > 1) (width - sidePad * 2f) / (days.size - 1) else 0f
 
         val guidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_GUIDE
-            strokeWidth = 1.2f * density
+            strokeWidth = 1.2f * u
             style = Paint.Style.STROKE
-            pathEffect = DashPathEffect(floatArrayOf(2.5f * density, 4f * density), 0f)
+            pathEffect = DashPathEffect(floatArrayOf(2.5f * u, 4f * u), 0f)
         }
         val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_FLOW_LIGHT
@@ -174,7 +189,7 @@ object AwayTimeBitmaps {
         val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_LABEL_MUTED
             textAlign = Paint.Align.CENTER
-            textSize = 11f * density
+            textSize = 11f * u
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
         val todayLabelPaint = Paint(labelPaint).apply {
@@ -188,18 +203,18 @@ object AwayTimeBitmaps {
             val x = sidePad + index * stepX
             val isToday = index == days.lastIndex
 
-            canvas.drawLine(x, topPad, x, plotBottom - 4f * density, guidePaint)
+            canvas.drawLine(x, topPad, x, plotBottom - 4f * u, guidePaint)
 
             if (entry.awayMs > 0L) {
                 val fraction = (entry.awayMs.toFloat() / maxMs).coerceIn(0.06f, 1f)
-                val y = (plotBottom - 8f * density) - (plotHeight - 12f * density) * fraction
+                val y = (plotBottom - 8f * u) - (plotHeight - 12f * u) * fraction
                 if (isToday) {
-                    canvas.drawCircle(x, y, 8.2f * density, glowPaint)
+                    canvas.drawCircle(x, y, 8.2f * u, glowPaint)
                 }
-                canvas.drawCircle(x, y, 4f * density, if (isToday) todayDotPaint else dotPaint)
+                canvas.drawCircle(x, y, 4f * u, if (isToday) todayDotPaint else dotPaint)
             }
 
-            val textY = height - 4f * density
+            val textY = height - 4f * u
             canvas.drawText(
                 entry.date.dayOfMonth.toString(),
                 x,

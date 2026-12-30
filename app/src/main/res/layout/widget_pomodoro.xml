@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_pomodoro_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Full proportional card (glass, dot, heading, gear, hourglass/pill, and 3 bottom buttons) -->
+    <ImageView
+        android:id="@+id/pomodoro_full_canvas"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/pomo_widget_desc"
+        android:scaleType="fitCenter" />
+
+    <!-- Transparent weighted tap hotspots matched strictly to the drawn percentages -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:weightSum="100">
+
+        <!-- Top row (20%): Left title passive zone | Right settings gear hotspot -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="22"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="70" />
+
+            <FrameLayout
+                android:id="@+id/btn_pomo_settings"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="30"
+                android:contentDescription="@string/pomo_settings_desc" />
+        </LinearLayout>
+
+        <!-- Middle row (50%): Center toggle hotspot + native Digital Chronometer overlay -->
+        <FrameLayout
+            android:id="@+id/pomodoro_center_area"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="50"
+            android:paddingBottom="10dp">
+
+            <Chronometer
+                android:id="@+id/pomodoro_chronometer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.02"
+                android:textColor="#FFFFFFFF"
+                android:textSize="48sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/pomodoro_static_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.02"
+                android:text="25:00"
+                android:textColor="#FFFFFFFF"
+                android:textSize="48sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- Bottom row (28%): 3 equal transparent hit zones for Reset | Play/Pause | Phase -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="28"
+            android:orientation="horizontal"
+            android:weightSum="3">
+
+            <FrameLayout
+                android:id="@+id/btn_pomo_reset"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:contentDescription="@string/pomo_reset_desc" />
+
+            <FrameLayout
+                android:id="@+id/btn_pomo_play"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:contentDescription="@string/pomo_play_desc" />
+
+            <FrameLayout
+                android:id="@+id/btn_pomo_phase"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:contentDescription="@string/pomo_phase_desc" />
+        </LinearLayout>
+    </LinearLayout>
+
+</FrameLayout>

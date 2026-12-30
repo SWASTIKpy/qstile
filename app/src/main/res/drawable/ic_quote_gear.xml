@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="15dp"
+    android:height="15dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Subtle dark drop shadow so the borderless gear reads cleanly over bright artwork -->
+    <group android:translateY="0.7">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M12,6.4A5.6,5.6 0,1 1,11.99 6.4Z"
+            android:strokeWidth="2.4"
+            android:strokeColor="#99000000"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M12,10.0A2.0,2.0 0,1 1,11.99 10.0Z"
+            android:strokeWidth="2.4"
+            android:strokeColor="#99000000"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M19.2,12L21.8,12 M17.09,17.09L18.93,18.93 M12,19.2L12,21.8 M6.91,17.09L5.07,18.93 M4.8,12L2.2,12 M6.91,6.91L5.07,5.07 M12,4.8L12,2.2 M17.09,6.91L18.93,5.07"
+            android:strokeWidth="2.4"
+            android:strokeColor="#99000000"
+            android:strokeLineCap="round" />
+    </group>
+    <!-- Clean borderless gear stroke at ~50% white -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,6.4A5.6,5.6 0,1 1,11.99 6.4Z"
+        android:strokeWidth="1.9"
+        android:strokeColor="#80FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12,10.0A2.0,2.0 0,1 1,11.99 10.0Z"
+        android:strokeWidth="1.9"
+        android:strokeColor="#80FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M19.2,12L21.8,12 M17.09,17.09L18.93,18.93 M12,19.2L12,21.8 M6.91,17.09L5.07,18.93 M4.8,12L2.2,12 M6.91,6.91L5.07,5.07 M12,4.8L12,2.2 M17.09,6.91L18.93,5.07"
+        android:strokeWidth="1.9"
+        android:strokeColor="#80FFFFFF"
+        android:strokeLineCap="round" />
+</vector>

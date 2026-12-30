@@ -20,6 +20,9 @@
     <!-- Required on Android 13+ for Caffeine active duration notification -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Normal-level permission so Hourly Chime re-arms cleanly after reboot -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Optional user-granted exemption so Caffeine timer isn't killed by ColorOS battery saver -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
@@ -114,6 +117,211 @@
                 android:resource="@xml/widget_weekly_away_info" />
         </receiver>
 
+        <!-- Lifespan & Quote Widgets Configurator & Live Preview -->
+        <activity
+            android:name=".LifeQuoteWidgetsActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.QsTile"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Home Screen Widget: Time to Live (4x2) -->
+        <receiver
+            android:name=".widgets.TimeToLiveWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_ttl_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_time_to_live_info" />
+        </receiver>
+
+        <!-- Home Screen Widget: Time to Die (4x2) -->
+        <receiver
+            android:name=".widgets.TimeToDieWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_ttd_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_time_to_die_info" />
+        </receiver>
+
+        <!-- Home Screen Widget: Quote Widget (4x2) -->
+        <receiver
+            android:name=".widgets.QuoteWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_quote_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quote_info" />
+        </receiver>
+
+        <!-- Home Screen Widget: Time Progress (4x4) -->
+        <receiver
+            android:name=".widgets.LifeProgressWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_progress_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_life_progress_info" />
+        </receiver>
+
+        <!-- Home Screen Widget: 365-Day Year Dot Matrix (4x2) -->
+        <receiver
+            android:name=".widgets.YearDotsWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_year_dots_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_year_dots_info" />
+        </receiver>
+
+        <!-- Photo Widget Configuration Screen -->
+        <activity
+            android:name=".PhotoWidgetConfigActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.QsTile">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Home Screen Widget: Photo Frame — Squircle (2x2 / 4x2) -->
+        <receiver
+            android:name=".photo.SquirclePhotoWidgetProvider"
+            android:exported="true"
+            android:label="@string/photo_widget_squircle_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_photo_squircle_info" />
+        </receiver>
+
+        <!-- Home Screen Widget: Photo Frame — Circle (2x2) -->
+        <receiver
+            android:name=".photo.CirclePhotoWidgetProvider"
+            android:exported="true"
+            android:label="@string/photo_widget_circle_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_photo_circle_info" />
+        </receiver>
+
+        <!-- Countdown / Count-Up Widget Configurator -->
+        <activity
+            android:name=".CountdownConfigActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.QsTile">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Home Screen Widget: Countdown & Count-Up (2x2) -->
+        <receiver
+            android:name=".countdown.CountdownWidgetProvider"
+            android:exported="true"
+            android:label="@string/countdown_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_countdown_info" />
+        </receiver>
+
+        <!-- Optional inexact AlarmManager reminder receiver for Countdown -->
+        <receiver
+            android:name=".countdown.CountdownReminderReceiver"
+            android:exported="false" />
+
+        <!-- Hydration / Water Intake Widget Configurator -->
+        <activity
+            android:name=".WaterConfigActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.QsTile">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Home Screen Widget: Hydration / Water Intake (4x2) -->
+        <receiver
+            android:name=".water.WaterWidgetProvider"
+            android:exported="true"
+            android:label="@string/water_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_water_info" />
+        </receiver>
+
+        <!-- Pomodoro / Focus Timer Widget Configurator -->
+        <activity
+            android:name=".PomodoroConfigActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.QsTile">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Home Screen Widget: Pomodoro / Focus Timer (2x2) -->
+        <receiver
+            android:name=".pomodoro.PomodoroWidgetProvider"
+            android:exported="true"
+            android:label="@string/pomo_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pomodoro_info" />
+        </receiver>
+
+        <!-- On-demand foreground service for active Pomodoro timer (stops immediately when idle) -->
+        <service
+            android:name=".pomodoro.PomodoroTimerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-initiated Pomodoro focus countdown timer with live widget hourglass updates" />
+        </service>
+
         <!-- Invisible zero-UI router for Quick Settings tile long-press -->
         <activity
             android:name=".router.TileLongPressActivity"
@@ -181,6 +389,29 @@
                 android:name="android.service.quicksettings.ACTIVE_TILE"
                 android:value="true" />
         </service>
+
+        <!-- 5. Hourly Chime Tile — immediate shade binding (no ACTIVE_TILE) -->
+        <service
+            android:name=".tiles.HourlyChimeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_chime"
+            android:label="@string/tile_hourly_chime_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Next-hour chime receiver (re-arms on reboot and clock/timezone change) -->
+        <receiver
+            android:name=".chime.HourlyChimeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Dormant NotificationListenerService for in-place ColorOS ringer switching -->
         <service

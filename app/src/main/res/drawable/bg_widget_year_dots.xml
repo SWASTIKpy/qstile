@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Top-lit 0.8dp specular hairline border (#2EFFFFFF -> #10FFFFFF) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:endColor="#1AFFFFFF"
+                android:startColor="#2EFFFFFF"
+                android:type="linear" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <!-- Deep obsidian dark glass base (#14161C -> #111318) -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:endColor="#FF111318"
+                android:startColor="#FF14161C"
+                android:type="linear" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+    <!-- Top-left cool blue Living Flow ambient glow -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.15"
+                android:centerY="0.12"
+                android:endColor="#00000000"
+                android:gradientRadius="185dp"
+                android:startColor="#381B77FF"
+                android:type="radial" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+    <!-- Bottom-right crimson Living Flow ambient glow (matches Daily Away) -->
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:centerX="0.88"
+                android:centerY="0.90"
+                android:endColor="#00000000"
+                android:gradientRadius="150dp"
+                android:startColor="#33FF2A3C"
+                android:type="radial" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+</layer-list>

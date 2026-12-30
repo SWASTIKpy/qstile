@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -13,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -383,6 +385,157 @@ fun HeaderStarPill(
                 color = palette.textPrimary
             )
         }
+    }
+}
+
+/**
+ * ColorOS 17 split squircle Bento navigation card (136dp tall, 24dp radius,
+ * subtle top-lit glass border, GPU-only 0.96f press squish with haptic tick).
+ */
+@Composable
+fun BentoHubCard(
+    title: String,
+    subtitle: String,
+    iconRes: Int,
+    iconTint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalSettingsPalette.current
+    val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scaleState = animateFloatAsState(
+        targetValue = if (isPressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 460f),
+        label = "bento_scale"
+    )
+    val shape = RoundedCornerShape(24.dp)
+    val badgeBg = if (palette.isDark) Color(0xFF26262A) else Color(0xFFF0F0F5)
+    val topRim = if (palette.isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
+
+    Column(
+        modifier = modifier
+            .height(136.dp)
+            .graphicsLayer {
+                scaleX = scaleState.value
+                scaleY = scaleState.value
+            }
+            .clip(shape)
+            .background(palette.cardSurface)
+            .border(
+                width = 0.8.dp,
+                brush = Brush.verticalGradient(colors = listOf(topRim, Color.Transparent)),
+                shape = shape
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null
+            ) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(badgeBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Icon(
+                painter = painterResource(id = R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = palette.textSecondary,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = (-0.2).sp,
+                color = palette.textPrimary
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textSecondary
+            )
+        }
+    }
+}
+
+/**
+ * ColorOS 17 circular back-button sub-menu header (matches AwayTimeActivity & LifeQuoteWidgetsActivity).
+ */
+@Composable
+fun HubSubMenuTopBar(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalSettingsPalette.current
+    val haptics = LocalHapticFeedback.current
+    val topHighlight = if (palette.isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.08f)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(palette.cardSurface)
+                .border(
+                    width = 0.8.dp,
+                    brush = Brush.verticalGradient(colors = listOf(topHighlight, Color.Transparent)),
+                    shape = CircleShape
+                )
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = ripple(color = palette.rowRipple)
+                ) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onBack()
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_back_arrow),
+                contentDescription = null,
+                tint = palette.textPrimary,
+                modifier = Modifier.size(19.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = palette.textPrimary
+        )
     }
 }
 
@@ -877,7 +1030,7 @@ fun SettingsHighlightTipCard(
  * #1B77FF track when checked, #48484A when unchecked, crisp 20dp white thumb.
  */
 @Composable
-private fun ColorOsSwitch(checked: Boolean) {
+fun ColorOsSwitch(checked: Boolean) {
     val palette = LocalSettingsPalette.current
     val trackColor by animateColorAsState(
         targetValue = if (checked) palette.accentBlue else palette.switchOffTrack,
