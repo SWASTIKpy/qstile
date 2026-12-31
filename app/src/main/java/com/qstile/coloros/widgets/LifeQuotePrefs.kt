@@ -41,7 +41,7 @@ enum class QuoteFontStyle(val key: String, val label: String) {
 
     companion object {
         fun fromKey(value: String?): QuoteFontStyle =
-            entries.firstOrNull { it.key == value } ?: EDITORIAL_SERIF
+            entries.firstOrNull { it.key == value } ?: NOTHING_DOTTED
     }
 }
 
@@ -213,7 +213,7 @@ object LifeQuotePrefs {
         val activeText = activeEntry?.text ?: "Tap to add a quote"
         val activeAuthor = activeEntry?.author.orEmpty()
         val rotateDaily = sp.getBoolean(KEY_ROTATE_DAILY, true)
-        val fontStyle = QuoteFontStyle.fromKey(sp.getString(KEY_FONT_STYLE, QuoteFontStyle.EDITORIAL_SERIF.key))
+        val fontStyle = QuoteFontStyle.fromKey(sp.getString(KEY_FONT_STYLE, QuoteFontStyle.NOTHING_DOTTED.key))
         val storedPreset = QuoteImagePreset.fromKey(sp.getString(KEY_QUOTE_PRESET, QuoteImagePreset.GARGANTUA.key))
         val customPath = sp.getString(KEY_CUSTOM_PHOTO_PATH, null)?.takeIf { File(it).isFile }
         val effectivePreset = if (storedPreset == QuoteImagePreset.CUSTOM && customPath == null) {
