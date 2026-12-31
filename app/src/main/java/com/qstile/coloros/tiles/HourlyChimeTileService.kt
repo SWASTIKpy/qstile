@@ -39,8 +39,8 @@ class HourlyChimeTileService : TileService() {
     private fun syncAndRefresh() {
         val enabled = HourlyChimeManager.isEnabled(this)
         if (enabled) {
-            // Safely re-arms the single next-hour alarm if missing (e.g., after reboot) without extra permissions.
-            HourlyChimeManager.scheduleNext(this)
+            // Only re-arm if missing/expired so opening the shade never cancels a valid pending alarm.
+            HourlyChimeManager.ensureScheduled(this)
         }
         updateTileUi(enabled)
     }

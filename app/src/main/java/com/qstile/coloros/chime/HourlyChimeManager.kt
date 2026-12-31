@@ -18,6 +18,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import android.service.quicksettings.TileService
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -36,7 +37,8 @@ data class HourlyChimeConfig(
     val quietStartMinutes: Int,
     val quietEndMinutes: Int,
     val respectSilentVibrate: Boolean,
-    val pulseOnVibrate: Boolean
+    val pulseOnVibrate: Boolean,
+    val useAlarmClock: Boolean
 )
 
 enum class ChimePreviewOutcome {
@@ -57,6 +59,7 @@ enum class ChimePreviewOutcome {
 object HourlyChimeManager {
 
     const val ACTION_HOURLY_CHIME = "com.qstile.coloros.chime.ACTION_HOURLY_CHIME"
+    const val EXTRA_TARGET_HOUR_MS = "com.qstile.coloros.chime.EXTRA_TARGET_HOUR_MS"
 
     private const val PREFS_NAME = "hourly_chime_prefs"
     private const val KEY_ENABLED = "enabled"
@@ -67,6 +70,13 @@ object HourlyChimeManager {
     private const val KEY_QUIET_END = "quietEndMinutes"
     private const val KEY_RESPECT_SILENT_VIBRATE = "respectSilentVibrate"
     private const val KEY_PULSE_ON_VIBRATE = "pulseOnVibrate"
+    private const val KEY_USE_ALARM_CLOCK = "useAlarmClock"
+    private const val KEY_SCHEDULED_FOR_MS = "scheduledForMs"
+    private const val KEY_SCHEDULED_EXACT = "scheduledExact"
+    private const val KEY_SCHEDULED_ALARM_CLOCK = "scheduledAlarmClock"
+    private const val KEY_LAST_CHIMED_HOUR_MS = "lastChimedHourMs"
+
+    private const val MAX_LATE_GRACE_MS = 10L * 60L * 1000L // Skip stale chimes delayed > 10 min by Doze
 
     private const val DEFAULT_SOUND_TITLE = "Default notification"
     private const val SILENT_SOUND_TITLE = "Silent (none)"
@@ -102,7 +112,8 @@ object HourlyChimeManager {
             quietStartMinutes = prefs.getInt(KEY_QUIET_START, DEFAULT_QUIET_START).coerceIn(0, 1439),
             quietEndMinutes = prefs.getInt(KEY_QUIET_END, DEFAULT_QUIET_END).coerceIn(0, 1439),
             respectSilentVibrate = prefs.getBoolean(KEY_RESPECT_SILENT_VIBRATE, true),
-            pulseOnVibrate = prefs.getBoolean(KEY_PULSE_ON_VIBRATE, false)
+            pulseOnVibrate = prefs.getBoolean(KEY_PULSE_ON_VIBRATE, false),
+            useAlarmClock = prefs.getBoolean(KEY_USE_ALARM_CLOCK, false)
         )
     }
 
@@ -182,6 +193,17 @@ object HourlyChimeManager {
         return getConfig(context)
     }
 
+    fun setUseAlarmClock(context: Context, enabled: Boolean): HourlyChimeConfig {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_USE_ALARM_CLOCK, enabled)
+            .apply()
+        if (isEnabled(context)) {
+            scheduleNext(context)
+        }
+        return getConfig(context)
+    }
+
     fun formatMinutes(totalMinutes: Int): String {
         val clamped = ((totalMinutes % 1440) + 1440) % 1440
         return String.format(Locale.US, "%02d:%02d", clamped / 60, clamped % 60)
@@ -201,27 +223,130 @@ object HourlyChimeManager {
     fun getNextHourLabel(now: Calendar = Calendar.getInstance()): String =
         formatHourLabel(nextTopOfHourCalendar(now))
 
-    fun scheduleNext(context: Context) {
+    fun canScheduleExactAlarms(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return false
+        return alarmManager.canScheduleExactAlarms()
+    }
+
+    fun buildExactAlarmSettingsIntent(context: Context): Intent =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                data = Uri.parse("package:${context.packageName}")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:${context.packageName}")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        }
+
+    /**
+     * Re-arms the next top-of-the-hour alarm only if missing, expired, or scheduling mode
+     * changed — so opening the Quick Settings shade never cancels a valid pending alarm.
+     */
+    fun ensureScheduled(context: Context) {
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val scheduledForMs = prefs.getLong(KEY_SCHEDULED_FOR_MS, 0L)
+        val scheduledExact = prefs.getBoolean(KEY_SCHEDULED_EXACT, false)
+        val scheduledAlarmClock = prefs.getBoolean(KEY_SCHEDULED_ALARM_CLOCK, false)
+        val wantAlarmClock = prefs.getBoolean(KEY_USE_ALARM_CLOCK, false)
+        val isExactNow = canScheduleExactAlarms(appContext)
+        val nowMs = System.currentTimeMillis()
+        val hasExisting = PendingIntent.getBroadcast(
+            appContext,
+            ALARM_REQUEST_CODE,
+            Intent(appContext, HourlyChimeReceiver::class.java).apply {
+                action = ACTION_HOURLY_CHIME
+            },
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        ) != null
+        if (
+            !hasExisting ||
+            scheduledForMs <= nowMs - MAX_LATE_GRACE_MS ||
+            scheduledExact != isExactNow ||
+            scheduledAlarmClock != wantAlarmClock
+        ) {
+            scheduleNext(appContext)
+        }
+    }
+
+    fun scheduleNext(context: Context, baseMillis: Long = System.currentTimeMillis()) {
         val appContext = context.applicationContext
         val alarmManager = appContext.getSystemService(AlarmManager::class.java) ?: return
-        val triggerAtMillis = nextTopOfHourCalendar().timeInMillis
-        val pendingIntent = alarmPendingIntent(appContext)
+        val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val wantAlarmClock = prefs.getBoolean(KEY_USE_ALARM_CLOCK, false)
+        val baseCal = Calendar.getInstance().apply { timeInMillis = baseMillis }
+        val targetCal = nextTopOfHourCalendar(baseCal)
+        val triggerAtMillis = targetCal.timeInMillis
+        val pendingIntent = alarmPendingIntent(appContext, triggerAtMillis)
         alarmManager.cancel(pendingIntent)
+
+        var usedExact = false
+        var usedAlarmClock = false
+        val canExact = canScheduleExactAlarms(appContext)
         try {
-            alarmManager.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                triggerAtMillis,
-                pendingIntent
-            )
+            if (canExact && wantAlarmClock) {
+                val showIntent = PendingIntent.getActivity(
+                    appContext,
+                    NOTIF_TAP_REQUEST_CODE,
+                    Intent(appContext, MainActivity::class.java).apply {
+                        putExtra(MainActivity.EXTRA_OPEN_SCREEN, MainActivity.SCREEN_QS_TILES)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                alarmManager.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent),
+                    pendingIntent
+                )
+                usedExact = true
+                usedAlarmClock = true
+            } else if (canExact) {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+                usedExact = true
+            } else {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+            }
         } catch (_: SecurityException) {
-            // Safe guard if an OEM policy blocks wakeup alarms
+            try {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+            } catch (_: SecurityException) {
+                return
+            }
         }
+
+        prefs.edit()
+            .putLong(KEY_SCHEDULED_FOR_MS, triggerAtMillis)
+            .putBoolean(KEY_SCHEDULED_EXACT, usedExact)
+            .putBoolean(KEY_SCHEDULED_ALARM_CLOCK, usedAlarmClock)
+            .apply()
     }
 
     fun cancel(context: Context) {
         val appContext = context.applicationContext
         val alarmManager = appContext.getSystemService(AlarmManager::class.java) ?: return
-        alarmManager.cancel(alarmPendingIntent(appContext))
+        alarmManager.cancel(alarmPendingIntent(appContext, 0L))
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putLong(KEY_SCHEDULED_FOR_MS, 0L)
+            .putBoolean(KEY_SCHEDULED_EXACT, false)
+            .putBoolean(KEY_SCHEDULED_ALARM_CLOCK, false)
+            .apply()
     }
 
     fun requestTileRefresh(context: Context) {
@@ -248,27 +373,54 @@ object HourlyChimeManager {
     }
 
     /**
-     * Handles the top-of-the-hour wakeup. Always re-arms the next hour first so the chain
-     * never breaks on quiet hours, silent mode, or Doze delays.
+     * Handles the top-of-the-hour wakeup. Always re-arms the next hour strictly after
+     * maxOf(now, targetHourMs) so early firings never re-arm the same hour twice, and skips
+     * stale chimes delayed past MAX_LATE_GRACE_MS by Doze (preventing e.g. a "10:00" chime at 10:58).
      */
-    fun handleHourlyAlarm(context: Context) {
+    fun handleHourlyAlarm(context: Context, intent: Intent? = null) {
         val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val config = getConfig(appContext)
         if (!config.enabled) {
             requestTileRefresh(appContext)
             return
         }
 
-        // Re-arm immediately before checks/playback.
-        scheduleNext(appContext)
+        val nowMs = System.currentTimeMillis()
+        val rawTargetMs = intent?.getLongExtra(EXTRA_TARGET_HOUR_MS, 0L) ?: 0L
+        val targetMs = if (rawTargetMs > 0L) {
+            rawTargetMs
+        } else {
+            Calendar.getInstance().apply {
+                timeInMillis = nowMs
+                if (get(Calendar.MINUTE) >= 30) add(Calendar.HOUR_OF_DAY, 1)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+        }
+
+        // Re-arm immediately after whichever is later (now or target hour) so early wakeups jump to the next hour.
+        scheduleNext(appContext, maxOf(nowMs, targetMs))
         requestTileRefresh(appContext)
 
-        val now = Calendar.getInstance()
-        if (isInQuietHours(config, now)) {
+        // Skip stale alarms that Doze held for > 10 minutes instead of chiming a wrong past hour.
+        if (nowMs - targetMs > MAX_LATE_GRACE_MS) {
             return
         }
 
-        executeChime(appContext, config, formatHourLabel(now))
+        // Never chime the same target hour twice.
+        if (prefs.getLong(KEY_LAST_CHIMED_HOUR_MS, -1L) == targetMs) {
+            return
+        }
+
+        val targetCal = Calendar.getInstance().apply { timeInMillis = targetMs }
+        if (isInQuietHours(config, targetCal)) {
+            return
+        }
+
+        prefs.edit().putLong(KEY_LAST_CHIMED_HOUR_MS, targetMs).apply()
+        executeChime(appContext, config, formatHourLabel(targetCal))
     }
 
     /**
@@ -440,9 +592,12 @@ object HourlyChimeManager {
         }
     }
 
-    private fun alarmPendingIntent(context: Context): PendingIntent {
+    private fun alarmPendingIntent(context: Context, targetHourMillis: Long): PendingIntent {
         val intent = Intent(context, HourlyChimeReceiver::class.java).apply {
             action = ACTION_HOURLY_CHIME
+            if (targetHourMillis > 0L) {
+                putExtra(EXTRA_TARGET_HOUR_MS, targetHourMillis)
+            }
         }
         return PendingIntent.getBroadcast(
             context,

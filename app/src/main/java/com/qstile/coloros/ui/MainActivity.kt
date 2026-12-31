@@ -197,6 +197,7 @@ private fun QsTileSettingsScreen(
 
     var currentScreen by remember { mutableStateOf(HubScreen.HOME) }
     var chimeConfig by remember { mutableStateOf(HourlyChimeManager.getConfig(context)) }
+    var exactAlarmAllowed by remember { mutableStateOf(HourlyChimeManager.canScheduleExactAlarms(context)) }
     var permissions by remember { mutableStateOf(PermissionsHelper.snapshot(context)) }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     var checkState by remember { mutableStateOf(UpdateCheckUiState.IDLE) }
@@ -305,8 +306,9 @@ private fun QsTileSettingsScreen(
                 permissions = PermissionsHelper.snapshot(context)
                 val latestChime = HourlyChimeManager.getConfig(context)
                 chimeConfig = latestChime
+                exactAlarmAllowed = HourlyChimeManager.canScheduleExactAlarms(context)
                 if (latestChime.enabled) {
-                    HourlyChimeManager.scheduleNext(context)
+                    HourlyChimeManager.ensureScheduled(context)
                 }
             }
         }
@@ -706,6 +708,24 @@ private fun QsTileSettingsScreen(
                                 chimeConfig = HourlyChimeManager.setRespectSilentVibrate(
                                     context,
                                     !chimeConfig.respectSilentVibrate
+                                )
+                            },
+                            exactAlarmAllowed = exactAlarmAllowed,
+                            onOpenExactAlarmSettings = {
+                                try {
+                                    context.startActivity(HourlyChimeManager.buildExactAlarmSettingsIntent(context))
+                                } catch (_: Throwable) {
+                                    Toast.makeText(
+                                        context,
+                                        R.string.toast_no_settings_target,
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            },
+                            onToggleUseAlarmClock = {
+                                chimeConfig = HourlyChimeManager.setUseAlarmClock(
+                                    context,
+                                    !chimeConfig.useAlarmClock
                                 )
                             },
                             onTogglePulseOnVibrate = {
@@ -1395,9 +1415,12 @@ private fun VersionCheckRow(
 @Composable
 private fun HourlyChimeSettingsCard(
     config: HourlyChimeConfig,
+    exactAlarmAllowed: Boolean,
     onToggleEnabled: () -> Unit,
     onTestClick: () -> Unit,
     onPickSound: () -> Unit,
+    onOpenExactAlarmSettings: () -> Unit,
+    onToggleUseAlarmClock: () -> Unit,
     onToggleRespectSilentVibrate: () -> Unit,
     onTogglePulseOnVibrate: () -> Unit,
     onToggleQuietHours: () -> Unit,
@@ -1489,6 +1512,31 @@ private fun HourlyChimeSettingsCard(
             trailingText = config.soundTitle,
             onClick = onPickSound
         )
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            SettingsDivider()
+            SettingsActionRow(
+                title = stringResource(R.string.chime_exact_alarm_title),
+                subtitle = stringResource(
+                    if (exactAlarmAllowed) R.string.chime_exact_alarm_desc_allowed
+                    else R.string.chime_exact_alarm_desc_off
+                ),
+                trailingText = stringResource(
+                    if (exactAlarmAllowed) R.string.chime_exact_alarm_allowed
+                    else R.string.chime_exact_alarm_off
+                ),
+                onClick = onOpenExactAlarmSettings
+            )
+            if (exactAlarmAllowed) {
+                SettingsDivider()
+                SettingsToggleRow(
+                    title = stringResource(R.string.chime_alarm_clock_title),
+                    subtitle = stringResource(R.string.chime_alarm_clock_desc),
+                    checked = config.useAlarmClock,
+                    onClick = onToggleUseAlarmClock
+                )
+            }
+        }
 
         SettingsDivider()
 

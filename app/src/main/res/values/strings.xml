@@ -31,6 +31,13 @@
     <string name="chime_test_action">Test</string>
     <string name="chime_sound_title">Chime sound</string>
     <string name="chime_sound_desc">Pick any system notification sound</string>
+    <string name="chime_exact_alarm_title">Exact alarm access</string>
+    <string name="chime_exact_alarm_desc_allowed">Locked On by Android while Background activity is allowed</string>
+    <string name="chime_exact_alarm_desc_off">Allow Alarms &amp; reminders for timely chimes</string>
+    <string name="chime_exact_alarm_allowed">Allowed</string>
+    <string name="chime_exact_alarm_off">Off</string>
+    <string name="chime_alarm_clock_title">Zero-lag AlarmClock mode</string>
+    <string name="chime_alarm_clock_desc">Bypasses ColorOS batching for true :00.000 chimes (shows clock icon)</string>
     <string name="chime_quiet_title">Quiet hours</string>
     <string name="chime_quiet_desc">Silence hourly chimes overnight</string>
     <string name="chime_respect_ringer_title">Respect Vibrate &amp; Silent</string>
