@@ -44,7 +44,7 @@ An ultra-lightweight, no-nonsense Quick Settings utility built natively for **Co
   3. Install the downloaded `*-full-release.apk` from your file manager or browser.
   4. Immediately turn **Play Protect back ON** — once installed, Play Protect will not block or remove it.
 - **Method 3 — Install via Obtainium or ADB (for `*-full-release.apk`):**
-  - Installing via **[Obtainium](https://imranr.dev)** (recommended for automatic GitHub updates) or via PC/Mac (`adb install app-full-release.apk`) bypasses browser-sideload fraud gates automatically.
+  - Installing via **[Obtainium](https://obtainium.imranr.dev/)** (recommended for automatic GitHub updates) or via PC/Mac (`adb install app-full-release.apk`) bypasses browser-sideload fraud gates automatically.
 
 ---
 
