@@ -33,8 +33,8 @@ android {
         applicationId = "com.qstile.coloros"
         minSdk = 26
         targetSdk = 36
-        versionCode = 45
-        versionName = "2.1.3"
+        versionCode = 46
+        versionName = "2.2.0"
 
         vectorDrawables {
             useSupportLibrary = false
@@ -55,7 +55,7 @@ android {
             buildConfigField("boolean", "HAS_SHADE_SYNC", "false")
             if (isCloneSafe) {
                 applicationIdSuffix = ".safe"
-                manifestPlaceholders["appLabel"] = "QSTile Safe"
+                manifestPlaceholders["appLabel"] = "Crossaint Safe"
             }
         }
     }

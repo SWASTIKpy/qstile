@@ -164,7 +164,7 @@ object UpdateChecker {
                 setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty(
                     "User-Agent",
-                    "QSTile/${BuildConfig.VERSION_NAME}-${BuildConfig.FLAVOR} (Android)"
+                    "Crossaint/${BuildConfig.VERSION_NAME}-${BuildConfig.FLAVOR} (Android)"
                 )
             }
 

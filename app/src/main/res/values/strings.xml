@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">QSTile</string>
+    <string name="app_name">Crossaint</string>
 
     <!-- Tile Labels -->
     <string name="tile_alert_slider_label">Alert Slider</string>
@@ -72,7 +72,7 @@
     <string name="toast_no_settings_target">Unable to open system settings screen</string>
 
     <!-- Companion Settings UI -->
-    <string name="ui_header_title">QS Tiles</string>
+    <string name="ui_header_title">Crossaint</string>
     <string name="ui_star_repo">Star the project</string>
     <string name="ui_repo_url">https://github.com/SWASTIKpy/qstile</string>
     <string name="safe_ringer_tip_title">Better Ringer experience available</string>

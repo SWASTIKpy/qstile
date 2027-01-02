@@ -1,6 +1,6 @@
-# QSTile
+# Crossaint
 
-*Note: The app name may evolve in future releases as its scope expands beyond Quick Settings tiles.*
+*Formerly known as **QSTile**.*
 
 An ultra-lightweight, no-nonsense Quick Settings utility built natively for **ColorOS / OxygenOS / Realme UI** (tested on OnePlus 13R running ColorOS 17). Free forever, zero paywalls, fully open source, and built without the hacks that break banking apps or drain your battery.
 
