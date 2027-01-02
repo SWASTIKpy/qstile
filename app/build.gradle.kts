@@ -33,11 +33,30 @@ android {
         applicationId = "com.qstile.coloros"
         minSdk = 26
         targetSdk = 36
-        versionCode = 44
-        versionName = "2.1.0"
+        versionCode = 45
+        versionName = "2.1.3"
 
         vectorDrawables {
             useSupportLibrary = false
+        }
+        manifestPlaceholders["appLabel"] = "@string/app_name"
+    }
+
+    val isCloneSafe = project.findProperty("cloneSafe")?.toString()?.toBoolean() == true
+
+    flavorDimensions += "edition"
+    productFlavors {
+        create("full") {
+            dimension = "edition"
+            buildConfigField("boolean", "HAS_SHADE_SYNC", "true")
+        }
+        create("safe") {
+            dimension = "edition"
+            buildConfigField("boolean", "HAS_SHADE_SYNC", "false")
+            if (isCloneSafe) {
+                applicationIdSuffix = ".safe"
+                manifestPlaceholders["appLabel"] = "QSTile Safe"
+            }
         }
     }
 

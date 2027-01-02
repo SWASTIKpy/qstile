@@ -30,7 +30,13 @@
     <string name="chime_row_desc">Chimes at every hour</string>
     <string name="chime_test_action">Test</string>
     <string name="chime_sound_title">Chime sound</string>
-    <string name="chime_sound_desc">Pick any system notification sound</string>
+    <string name="chime_sound_desc">System ringtone or custom audio file</string>
+    <string name="chime_source_system_title">System notification sounds</string>
+    <string name="chime_source_system_desc">Built-in tones &amp; notification chimes</string>
+    <string name="chime_source_file_title">Choose audio file (.mp3, .opus, .m4a)</string>
+    <string name="chime_source_file_desc">Also supports .ogg and .wav (auto-cuts at 15s)</string>
+    <string name="chime_audio_saved_toast">Custom sound set: %1$s</string>
+    <string name="chime_audio_error_toast">Could not import audio file</string>
     <string name="chime_exact_alarm_title">Exact alarm access</string>
     <string name="chime_exact_alarm_desc_allowed">Locked On by Android while Background activity is allowed</string>
     <string name="chime_exact_alarm_desc_off">Allow Alarms &amp; reminders for timely chimes</string>
@@ -69,6 +75,10 @@
     <string name="ui_header_title">QS Tiles</string>
     <string name="ui_star_repo">Star the project</string>
     <string name="ui_repo_url">https://github.com/SWASTIKpy/qstile</string>
+    <string name="safe_ringer_tip_title">Better Ringer experience available</string>
+    <string name="safe_ringer_tip_body">For a better experience on the Ringer tile (switching Ring, Vibrate, and Silent without collapsing Quick Settings), download the full version of the APK on GitHub and temporarily turn off Play Protect in Google Play Store while installing.</string>
+    <string name="safe_ringer_tip_add">Add Safe Tile</string>
+    <string name="safe_ringer_tip_get_full">Get Full APK</string>
     <string name="ui_perm_dnd_title">Do Not Disturb access</string>
     <string name="ui_perm_dnd_desc">Required to switch into and out of Silent mode</string>
     <string name="ui_perm_listener_title">In-place shade sync</string>
@@ -279,7 +289,7 @@
     <string name="update_dismiss_action">Dismiss for this version</string>
     <string name="update_notes_fallback">Bug fixes and improvements.</string>
     <string name="update_row_version">Version</string>
-    <string name="update_status_check">v%1$s · Check for updates</string>
+    <string name="update_status_check">v%1$s (%2$s) · Check for updates</string>
     <string name="update_status_checking">Checking…</string>
     <string name="update_status_up_to_date">Up to date</string>
     <string name="update_status_available">Update available</string>

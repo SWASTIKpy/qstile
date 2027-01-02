@@ -38,7 +38,7 @@ object UpdateChecker {
     private const val KEY_LAST_CHECK = "last_check_epoch_ms"
     private const val KEY_LATEST_TAG = "latest_tag"
     private const val KEY_RELEASE_NOTES = "release_notes"
-    private const val KEY_DOWNLOAD_URL = "download_url"
+    private const val KEY_DOWNLOAD_URL = "latest_url_${BuildConfig.FLAVOR}"
     private const val KEY_DISMISSED_TAG = "dismissed_tag"
 
     private const val CACHE_TTL_MS = 7L * 24L * 60L * 60L * 1000L
@@ -162,7 +162,10 @@ object UpdateChecker {
                 readTimeout = TIMEOUT_MS
                 instanceFollowRedirects = true
                 setRequestProperty("Accept", "application/vnd.github+json")
-                setRequestProperty("User-Agent", "QSTile/${BuildConfig.VERSION_NAME} (Android)")
+                setRequestProperty(
+                    "User-Agent",
+                    "QSTile/${BuildConfig.VERSION_NAME}-${BuildConfig.FLAVOR} (Android)"
+                )
             }
 
             if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
@@ -179,7 +182,7 @@ object UpdateChecker {
 
             val notes = json.optString("body", "").trim()
             val htmlUrl = json.optString("html_url", "").trim()
-            val apkUrl = findFirstApkUrl(json)
+            val apkUrl = findFlavorApkUrl(json, BuildConfig.FLAVOR)
             val resolvedUrl = when {
                 apkUrl != null && apkUrl.startsWith("https://") -> apkUrl
                 htmlUrl.startsWith("https://") -> htmlUrl
@@ -198,16 +201,24 @@ object UpdateChecker {
         }
     }
 
-    private fun findFirstApkUrl(json: JSONObject): String? {
+    private fun findFlavorApkUrl(json: JSONObject, flavor: String): String? {
         val assets = json.optJSONArray("assets") ?: return null
+        val normalizedFlavor = flavor.trim().lowercase()
+        val apkAssets = mutableListOf<Pair<String, String>>()
+
         for (i in 0 until assets.length()) {
             val asset = assets.optJSONObject(i) ?: continue
             val name = asset.optString("name", "")
             val url = asset.optString("browser_download_url", "")
             if (name.endsWith(".apk", ignoreCase = true) && url.startsWith("https://")) {
-                return url
+                apkAssets.add(name.lowercase() to url)
             }
         }
-        return null
+        if (apkAssets.isEmpty()) return null
+
+        // Primary match: prefer "-<flavor>-" token, then any occurrence of flavor in the APK filename.
+        return apkAssets.firstOrNull { (name, _) -> name.contains("-$normalizedFlavor-") }?.second
+            ?: apkAssets.firstOrNull { (name, _) -> name.contains(normalizedFlavor) }?.second
+            ?: apkAssets.first().second
     }
 }

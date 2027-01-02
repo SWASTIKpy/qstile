@@ -38,7 +38,12 @@ The companion setup app uses a restrained **ColorOS 17 OLED Dark Settings UI** (
 
 ## Download & Setup Guide
 
-Grab the latest pre-built APK from the **[Releases](../../releases)** tab — no local build required.
+Grab the latest pre-built APK from the **[Releases](../../releases)** tab — no local build required. Both editions share the same `applicationId` and signing key, so you can switch between them in-place anytime without losing your quotes, photos, or Away Time history.
+
+| Edition | Best For | Ring Tile Behavior | Browser / Play Protect Install |
+| :--- | :--- | :--- | :--- |
+| **`*-full-release.apk`** *(Recommended)* | Full in-place Quick Settings feel | Switches **Ring → Vibrate → Silent** in-place without collapsing the shade | Requires pausing Play Protect for 10s, or installing via Obtainium / ADB |
+| **`*-safe-no-play-protect-warning.apk`** *(One-Tap Browser Install)* | Frictionless Chrome / Telegram sideloading | Collapses the shade briefly (~65ms) while switching ringer mode | Installs directly with **zero Play Protect warnings** (no `BIND_NOTIFICATION_LISTENER_SERVICE`) |
 
 1. **Install the APK** on your ColorOS / OxygenOS / Realme UI device (`minSdk 26`, Android 8.0+).
 2. **Android 13–17 sideload note:** If **In-place shade sync** appears greyed out as a *"Restricted setting"*, open **App Info → `⋮` (top right) → Allow restricted settings** once, then come back and enable it.
@@ -55,13 +60,16 @@ Grab the latest pre-built APK from the **[Releases](../../releases)** tab — no
 
 **How to install in 10 seconds:**
 
-- **Method 1 — Temporarily pause Play Protect (fastest):**
+- **Method 1 — Install the Safe APK (Zero Play Protect Warnings, easiest):**
+  - Download **`*-safe-no-play-protect-warning.apk`** from **[Releases](../../releases)** — it omits `BIND_NOTIFICATION_LISTENER_SERVICE` completely, so it installs in one tap straight from Chrome, WhatsApp, or Telegram with **zero Play Protect warnings** (the Ringer tile simply collapses the shade for ~65ms when switching modes).
+  - *Want in-place ringer switching without collapsing the shade?* Use **`*-full-release.apk`** with Method 2 or Method 3 below — both APKs share the same `applicationId` and signing key, so switching keeps all your widgets, quotes, photos, and Away Time history.
+- **Method 2 — Temporarily pause Play Protect (for `*-full-release.apk`):**
   1. Open **Google Play Store** → tap your **Profile Icon** (top-right) → **Play Protect** → **⚙️ Gear Icon** (top-right).
   2. Turn **off** *"Scan apps with Play Protect"* temporarily.
-  3. Install the downloaded APK from your file manager or browser.
+  3. Install the downloaded `*-full-release.apk` from your file manager or browser.
   4. Immediately turn **Play Protect back ON** — once installed, Play Protect will not block or remove it.
-- **Method 2 — Install via Obtainium or ADB:**
-  - Installing via **[Obtainium](https://imranr.dev)** (recommended for automatic GitHub updates) or via PC/Mac (`adb install app-release.apk`) bypasses browser-sideload fraud gates automatically.
+- **Method 3 — Install via Obtainium or ADB (for `*-full-release.apk`):**
+  - Installing via **[Obtainium](https://imranr.dev)** (recommended for automatic GitHub updates) or via PC/Mac (`adb install app-full-release.apk`) bypasses browser-sideload fraud gates automatically.
 
 > **Versioning Note:** Public GitHub release numbers may occasionally skip a version (e.g., jumping from `v1.0.0` to `v1.0.3` or `v1.4.2` to `v1.4.4`). Intermediate builds (`v1.0.1`, `v1.0.2`, etc.) are local hardware test iterations used to catch and patch ColorOS-specific quirks before publishing a stable APK. The internal `versionCode` always increments monotonically, so every public release installs cleanly as an in-place update over previous versions.
 

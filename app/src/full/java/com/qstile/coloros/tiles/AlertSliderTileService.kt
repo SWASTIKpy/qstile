@@ -21,7 +21,7 @@ import com.qstile.coloros.core.RingerStateManager
 import com.qstile.coloros.core.TileIntents
 
 /**
- * Software Alert Slider replacement for ColorOS / OxygenOS / Realme UI.
+ * Software Alert Slider replacement (`full` edition) for ColorOS / OxygenOS / Realme UI.
  * With the dormant [com.qstile.coloros.service.RingerPrivilegeListenerService] enabled,
  * ColorOS permits direct in-place switching of Ring / Vibrate / Silent right inside onClick()
  * without collapsing the Quick Settings shade or launching an Activity trampoline.

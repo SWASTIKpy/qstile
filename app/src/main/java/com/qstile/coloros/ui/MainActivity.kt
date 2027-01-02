@@ -126,8 +126,10 @@ import com.qstile.coloros.ui.components.SettingsStatusPermissionRow
 import com.qstile.coloros.ui.components.SettingsToggleRow
 import com.qstile.coloros.ui.theme.ColorOsSettingsTheme
 import com.qstile.coloros.ui.theme.LocalSettingsPalette
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
@@ -203,6 +205,8 @@ private fun QsTileSettingsScreen(
     var checkState by remember { mutableStateOf(UpdateCheckUiState.IDLE) }
     var showNotesSheet by remember { mutableStateOf(false) }
     var showRestrictedSettingsSheet by remember { mutableStateOf(false) }
+    var showSafeRingerTipSheet by remember { mutableStateOf(false) }
+    var showChimeSourceSheet by remember { mutableStateOf(false) }
     var highlightNotifications by remember { mutableStateOf(false) }
     var highlightDndAndShade by remember { mutableStateOf(false) }
 
@@ -240,6 +244,32 @@ private fun QsTileSettingsScreen(
                 )
             }
             chimeConfig = HourlyChimeManager.setSound(context, pickedUri)
+        }
+    }
+
+    val audioFilePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { pickedUri ->
+        if (pickedUri != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    HourlyChimeManager.importCustomAudio(context, pickedUri)
+                }
+                result.onSuccess { updated ->
+                    chimeConfig = updated
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.chime_audio_saved_toast, updated.soundTitle),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }.onFailure { err ->
+                    Toast.makeText(
+                        context,
+                        err.message ?: context.getString(R.string.chime_audio_error_toast),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
         }
     }
 
@@ -328,7 +358,8 @@ private fun QsTileSettingsScreen(
         UpdateCheckUiState.AVAILABLE -> stringResource(R.string.update_status_available)
         UpdateCheckUiState.IDLE -> stringResource(
             R.string.update_status_check,
-            BuildConfig.VERSION_NAME
+            BuildConfig.VERSION_NAME,
+            BuildConfig.FLAVOR
         )
     }
 
@@ -433,22 +464,24 @@ private fun QsTileSettingsScreen(
                                 ),
                                 onClick = { PermissionsHelper.openDndPolicySettings(context) }
                             )
-                            SettingsDivider()
-                            SettingsToggleRow(
-                                title = stringResource(R.string.ui_perm_listener_title),
-                                subtitle = stringResource(R.string.ui_perm_listener_desc),
-                                checked = permissions.notificationListenerGranted,
-                                highlighted = highlightDndAndShade,
-                                highlightColor = palette.accentBlue,
-                                highlightShape = RoundedCornerShape(4.dp),
-                                onClick = {
-                                    if (!permissions.notificationListenerGranted) {
-                                        showRestrictedSettingsSheet = true
-                                    } else {
-                                        PermissionsHelper.openNotificationListenerSettings(context)
+                            if (BuildConfig.HAS_SHADE_SYNC) {
+                                SettingsDivider()
+                                SettingsToggleRow(
+                                    title = stringResource(R.string.ui_perm_listener_title),
+                                    subtitle = stringResource(R.string.ui_perm_listener_desc),
+                                    checked = permissions.notificationListenerGranted,
+                                    highlighted = highlightDndAndShade,
+                                    highlightColor = palette.accentBlue,
+                                    highlightShape = RoundedCornerShape(4.dp),
+                                    onClick = {
+                                        if (!permissions.notificationListenerGranted) {
+                                            showRestrictedSettingsSheet = true
+                                        } else {
+                                            PermissionsHelper.openNotificationListenerSettings(context)
+                                        }
                                     }
-                                }
-                            )
+                                )
+                            }
                             SettingsDivider()
                             SettingsStatusPermissionRow(
                                 title = stringResource(R.string.ui_perm_notifications_title),
@@ -561,18 +594,22 @@ private fun QsTileSettingsScreen(
                                 subtitle = stringResource(R.string.ui_tile_alert_desc),
                                 trailingText = addText,
                                 onClick = {
-                                    PermissionsHelper.requestAddTile(
-                                        activity = activity,
-                                        tileClass = AlertSliderTileService::class.java,
-                                        labelRes = R.string.tile_alert_slider_label,
-                                        iconRes = R.drawable.ic_ring
-                                    )
-                                    if (!permissions.dndPolicyGranted || !permissions.notificationListenerGranted) {
-                                        currentScreen = HubScreen.HOME
-                                        highlightDndAndShade = true
-                                        scope.launch {
-                                            delay(60L)
-                                            lazyListState.animateScrollToItem(0)
+                                    if (!BuildConfig.HAS_SHADE_SYNC) {
+                                        showSafeRingerTipSheet = true
+                                    } else {
+                                        PermissionsHelper.requestAddTile(
+                                            activity = activity,
+                                            tileClass = AlertSliderTileService::class.java,
+                                            labelRes = R.string.tile_alert_slider_label,
+                                            iconRes = R.drawable.ic_ring
+                                        )
+                                        if (!permissions.dndPolicyGranted || !permissions.notificationListenerGranted) {
+                                            currentScreen = HubScreen.HOME
+                                            highlightDndAndShade = true
+                                            scope.launch {
+                                                delay(60L)
+                                                lazyListState.animateScrollToItem(0)
+                                            }
                                         }
                                     }
                                 }
@@ -680,29 +717,7 @@ private fun QsTileSettingsScreen(
                                 }
                             },
                             onPickSound = {
-                                val existingUri = chimeConfig.soundUri
-                                    .takeIf { it.isNotBlank() }
-                                    ?.let { Uri.parse(it) }
-                                val pickerIntent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                                    putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
-                                    putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                                    putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
-                                    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, context.getString(R.string.chime_sound_title))
-                                    putExtra(
-                                        RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,
-                                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                                    )
-                                    putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existingUri)
-                                }
-                                try {
-                                    ringtonePickerLauncher.launch(pickerIntent)
-                                } catch (_: ActivityNotFoundException) {
-                                    Toast.makeText(
-                                        context,
-                                        R.string.toast_no_settings_target,
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
+                                showChimeSourceSheet = true
                             },
                             onToggleRespectSilentVibrate = {
                                 chimeConfig = HourlyChimeManager.setRespectSilentVibrate(
@@ -1171,8 +1186,241 @@ private fun QsTileSettingsScreen(
         }
     }
 
-    // ColorOS 17 "Restricted settings" helper sheet before opening Notification Access
-    if (showRestrictedSettingsSheet) {
+    // ColorOS 17 Hourly Chime sound source sheet (System ringtones or custom local audio file)
+    if (showChimeSourceSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        val rimColor = if (palette.isDark) Color(0xFF2E2E32) else palette.divider
+
+        ModalBottomSheet(
+            onDismissRequest = { showChimeSourceSheet = false },
+            sheetState = sheetState,
+            containerColor = palette.cardSurface,
+            shape = sheetShape,
+            dragHandle = null
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(width = 1.dp, color = rimColor, shape = sheetShape)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 22.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(if (palette.isDark) Color(0xFF48484A) else Color(0xFFD1D1D6))
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = stringResource(R.string.chime_sound_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                    color = palette.textPrimary
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                SettingsGroupCard {
+                    ChimeSourceOptionRow(
+                        title = stringResource(R.string.chime_source_system_title),
+                        subtitle = stringResource(R.string.chime_source_system_desc),
+                        selected = chimeConfig.sourceType == HourlyChimeManager.SOURCE_SYSTEM,
+                        onClick = {
+                            showChimeSourceSheet = false
+                            val existingUri = chimeConfig.soundUri
+                                .takeIf { it.isNotBlank() }
+                                ?.let { Uri.parse(it) }
+                            val pickerIntent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                                putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
+                                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+                                putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, context.getString(R.string.chime_sound_title))
+                                putExtra(
+                                    RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,
+                                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                                )
+                                putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existingUri)
+                            }
+                            try {
+                                ringtonePickerLauncher.launch(pickerIntent)
+                            } catch (_: ActivityNotFoundException) {
+                                Toast.makeText(
+                                    context,
+                                    R.string.toast_no_settings_target,
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    )
+                    SettingsDivider()
+                    ChimeSourceOptionRow(
+                        title = stringResource(R.string.chime_source_file_title),
+                        subtitle = stringResource(R.string.chime_source_file_desc),
+                        selected = chimeConfig.sourceType == HourlyChimeManager.SOURCE_FILE,
+                        onClick = {
+                            showChimeSourceSheet = false
+                            try {
+                                audioFilePickerLauncher.launch(arrayOf("audio/*"))
+                            } catch (_: ActivityNotFoundException) {
+                                Toast.makeText(
+                                    context,
+                                    R.string.toast_no_settings_target,
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    // ColorOS 17 "Get Full APK" tip sheet shown only in the `safe` flavor when adding the Ringer tile
+    if (!BuildConfig.HAS_SHADE_SYNC && showSafeRingerTipSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        val rimColor = if (palette.isDark) Color(0xFF2E2E32) else palette.divider
+        val secondaryBtnColor = if (palette.isDark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
+
+        ModalBottomSheet(
+            onDismissRequest = { showSafeRingerTipSheet = false },
+            sheetState = sheetState,
+            containerColor = palette.cardSurface,
+            shape = sheetShape,
+            dragHandle = null
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(width = 1.dp, color = rimColor, shape = sheetShape)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 22.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(if (palette.isDark) Color(0xFF48484A) else Color(0xFFD1D1D6))
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = stringResource(R.string.safe_ringer_tip_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                    color = palette.textPrimary
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = stringResource(R.string.safe_ringer_tip_body),
+                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
+                    color = palette.textSecondary
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(CircleShape)
+                            .background(secondaryBtnColor)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = ripple(color = palette.rowRipple)
+                            ) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showSafeRingerTipSheet = false
+                                PermissionsHelper.requestAddTile(
+                                    activity = activity,
+                                    tileClass = AlertSliderTileService::class.java,
+                                    labelRes = R.string.tile_alert_slider_label,
+                                    iconRes = R.drawable.ic_ring
+                                )
+                                if (!permissions.dndPolicyGranted) {
+                                    currentScreen = HubScreen.HOME
+                                    highlightDndAndShade = true
+                                    scope.launch {
+                                        delay(60L)
+                                        lazyListState.animateScrollToItem(0)
+                                    }
+                                }
+                            }
+                            .padding(vertical = 13.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.safe_ringer_tip_add),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .weight(1.15f)
+                            .clip(CircleShape)
+                            .background(palette.accentBlue)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = ripple(color = Color.White.copy(alpha = 0.2f))
+                            ) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showSafeRingerTipSheet = false
+                                val releasesUrl = "$repoUrl/releases/latest"
+                                val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(releasesUrl))
+                                try {
+                                    context.startActivity(openIntent)
+                                } catch (_: ActivityNotFoundException) {
+                                    Toast.makeText(
+                                        context,
+                                        R.string.toast_no_settings_target,
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            }
+                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.safe_ringer_tip_get_full),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    // ColorOS 17 "Restricted settings" helper sheet before opening Notification Access (full edition only)
+    if (BuildConfig.HAS_SHADE_SYNC && showRestrictedSettingsSheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         val rimColor = if (palette.isDark) Color(0xFF2E2E32) else palette.divider
@@ -1409,6 +1657,56 @@ private fun VersionCheckRow(
                 modifier = Modifier.size(16.dp)
             )
         }
+    }
+}
+
+@Composable
+private fun ChimeSourceOptionRow(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val palette = LocalSettingsPalette.current
+    val haptics = LocalHapticFeedback.current
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(color = palette.rowRipple)
+            ) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = palette.textPrimary
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textSecondary
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Box(
+            modifier = Modifier
+                .size(18.dp)
+                .clip(CircleShape)
+                .border(
+                    width = if (selected) 5.5.dp else 1.5.dp,
+                    color = if (selected) Color(0xFF1B77FF) else palette.textSecondary.copy(alpha = 0.55f),
+                    shape = CircleShape
+                )
+        )
     }
 }
 
