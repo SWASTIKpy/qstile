@@ -11,6 +11,14 @@ An ultra-lightweight, no-nonsense Quick Settings utility built natively for **Co
 
 ---
 
+## Launch Video
+
+[![Watch the Crossaint Launch Video](assets/launch-thumbnail.jpg)](https://drive.google.com/file/d/1CKKj41XKCo0MKG7-LBxtqEa8tzCSaB8U/view?usp=drivesdk)
+
+> **[▶ Watch the launch video on Google Drive (23s · 1080p)](https://drive.google.com/file/d/1CKKj41XKCo0MKG7-LBxtqEa8tzCSaB8U/view?usp=drivesdk)** — Quick Settings tiles, productivity widgets, live resizing, and custom shapes.
+
+---
+
 ## At-a-Glance Guarantees
 
 - **No Root & No ADB:** Install the APK and toggle permissions directly inside the app UI.
